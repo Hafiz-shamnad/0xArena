@@ -1,18 +1,10 @@
 "use client";
 
+import { CategoryMark, Loader } from "../components/Mark";
+import { formatTime } from "../utils/formatTime";
+import { getDifficultyColor } from "../utils/difficultyColor";
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import {
-  FileDown,
-  Flag,
-  Loader2,
-  AlertTriangle,
-  CheckCircle2,
-  X,
-  Lock,
-  Target,
-  Award,
-  Zap,
-} from "lucide-react";
+import { FileDown, Loader2, AlertTriangle, CheckCircle2, X, Lock } from "lucide-react";
 
 interface FlagModalProps {
   open: boolean;
@@ -54,6 +46,17 @@ export default function FlagModal({
   const [message, setMessage] = useState<Message | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(false);
+  // Seconds left to wait after too many wrong flags
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = setTimeout(() => {
+      if (wait === 1) setMessage(null);
+      setWait(wait - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [wait]);
 
   const mounted = useRef(true);
 
@@ -96,6 +99,7 @@ export default function FlagModal({
       setFlag("");
       setMessage(null);
       setChallenge(null);
+      setWait(0);
     }
   }, [open, loadChallenge]);
 
@@ -103,7 +107,7 @@ export default function FlagModal({
    * Submit Flag
    * -------------------------------------- */
   const submitFlag = useCallback(async () => {
-    if (!flag.trim() || !challengeId) return;
+    if (!flag.trim() || !challengeId || loading || wait > 0) return;
 
     setLoading(true);
     setMessage({ text: "Checking flag...", type: "info" });
@@ -118,11 +122,17 @@ export default function FlagModal({
 
       const data = await res.json();
       if (!mounted.current) return;
+      setWait(data.retryAfter ?? 0);
 
       if (res.ok) {
         onSuccess(data);
         setFlag("");
-        setMessage({ text: data.message || "Flag accepted!", type: "success" });
+        // A wrong flag also comes back as 200, with status "incorrect"
+        setMessage(
+          data.status === "incorrect"
+            ? { text: data.message || "Incorrect flag.", type: "error" }
+            : { text: data.message || "Flag accepted!", type: "success" }
+        );
       } else {
         setMessage({
           text: data.error || data.message || "Incorrect flag.",
@@ -139,29 +149,7 @@ export default function FlagModal({
     } finally {
       if (mounted.current) setLoading(false);
     }
-  }, [flag, challengeId, backendUrl, username, onSuccess]);
-
-  /** Difficulty color styles */
-  const difficultyStyles = useCallback((level: string) => {
-    const styles: any = {
-      Easy: {
-        bg: "from-emerald-500/20 to-green-500/10",
-        border: "border-emerald-500/40",
-        text: "text-emerald-300",
-      },
-      Medium: {
-        bg: "from-yellow-500/20 to-amber-500/10",
-        border: "border-yellow-500/40",
-        text: "text-yellow-300",
-      },
-      Hard: {
-        bg: "from-red-500/20 to-orange-500/10",
-        border: "border-red-500/40",
-        text: "text-red-300",
-      },
-    };
-    return styles[level] || styles.Easy;
-  }, []);
+  }, [flag, challengeId, backendUrl, username, onSuccess, loading, wait]);
 
   /** --------------------------------------
    * Banned Screen
@@ -172,25 +160,22 @@ export default function FlagModal({
   ) {
     return (
       <div
-        className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center animate-[fadeIn_0.2s_ease-out]"
+        className="scrim fixed inset-0 z-50 flex items-center justify-center"
         onClick={(e) => e.target === e.currentTarget && onClose()}
       >
-        <div className="relative w-full max-w-md p-8 rounded-2xl bg-gradient-to-br from-slate-900/90 via-red-900/20 to-slate-900/90 border border-red-500/40 shadow-[0_8px_32px_rgba(239,68,68,0.3)] backdrop-blur-xl animate-[scaleIn_0.3s_ease-out]">
+        <div role="dialog" aria-modal="true" className="dialog relative w-full max-w-md p-8">
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all"
+            aria-label="Close"
+            className="absolute top-4 right-4 p-2 rounded-[10px] text-muted hover:text-ink hover:bg-raised"
           >
             <X className="w-5 h-5" />
           </button>
 
           <div className="text-center flex flex-col items-center">
-            <div className="p-4 rounded-2xl bg-red-500/20 border border-red-500/40 mb-4">
-              <Lock className="w-12 h-12 text-red-400" />
-            </div>
-            <h2 className="text-2xl font-black text-red-300 mb-3">
-              Access Restricted
-            </h2>
-            <p className="text-slate-300 text-sm leading-relaxed">{message.text}</p>
+            <Lock className="w-12 h-12 text-alert mb-4" strokeWidth={1.5} />
+            <h2 className="display text-2xl mb-3">Access restricted</h2>
+            <p className="text-muted text-sm leading-relaxed">{message.text}</p>
           </div>
         </div>
       </div>
@@ -199,211 +184,142 @@ export default function FlagModal({
 
   if (!open) return null;
 
-  const difficulty = challenge ? difficultyStyles(challenge.difficulty) : null;
-
   /** --------------------------------------
    * Main Modal
    * -------------------------------------- */
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-[fadeIn_0.2s_ease-out]"
+      className="scrim fixed inset-0 z-50 flex items-center justify-center p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="relative w-full max-w-2xl bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 rounded-2xl border border-blue-500/30 shadow-[0_8px_32px_rgba(59,130,246,0.2)] backdrop-blur-xl animate-[scaleIn_0.3s_ease-out] overflow-hidden">
-        
-        {/* Background Gradient Effect */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.03)_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"></div>
-        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-3xl pointer-events-none"></div>
-
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Submit flag"
+        className="dialog relative w-full max-w-2xl max-h-full overflow-y-auto"
+      >
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/50 transition-all"
+          aria-label="Close"
+          className="absolute top-4 right-4 z-10 p-2 rounded-[10px] text-muted hover:text-ink hover:bg-raised"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="relative">
-          {fetching ? (
-            <div className="text-center py-20">
-              <div className="w-16 h-16 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto mb-4"></div>
-              <p className="text-blue-400 text-lg font-mono">Loading challenge...</p>
-            </div>
-          ) : !challenge ? (
-            <div className="text-center py-20">
-              <AlertTriangle className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-              <p className="text-slate-400 text-lg">Challenge not found.</p>
-            </div>
-          ) : (
-            <>
-              {/* Header Section */}
-              <div className="p-8 pb-6 border-b border-blue-500/20">
-                <div className="flex items-start gap-4 mb-4">
-                  <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500/20 to-cyan-500/10 border border-blue-500/30">
-                    <Target className="w-8 h-8 text-blue-400" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-3xl font-black bg-gradient-to-r from-blue-200 via-cyan-200 to-purple-200 bg-clip-text text-transparent mb-3">
-                      {challenge.name}
-                    </h3>
-                    
-                    {/* Meta Info */}
-                    <div className="flex flex-wrap gap-3">
-                      <span className="px-3 py-1.5 rounded-lg bg-purple-500/20 border border-purple-500/30 text-purple-300 text-sm font-semibold">
-                        {challenge.category}
-                      </span>
-                      
-                      {difficulty && (
-                        <span className={`px-3 py-1.5 rounded-lg bg-gradient-to-r ${difficulty.bg} border ${difficulty.border} ${difficulty.text} text-sm font-semibold`}>
-                          {challenge.difficulty}
-                        </span>
-                      )}
-                      
-                      <span className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-yellow-500/20 to-amber-500/10 border border-yellow-500/30 text-yellow-300 text-sm font-semibold flex items-center gap-1.5">
-                        <Award className="w-4 h-4" />
-                        {challenge.points} pts
-                      </span>
-                    </div>
-                  </div>
-                </div>
+        {fetching ? (
+          <div className="py-20">
+            <Loader label="Loading challenge" />
+          </div>
+        ) : !challenge ? (
+          <div className="text-center py-20">
+            <AlertTriangle className="w-16 h-16 text-faint mx-auto mb-4" strokeWidth={1.5} />
+            <p className="text-muted text-lg">Challenge not found.</p>
+          </div>
+        ) : (
+          <>
+            {/* Header Section */}
+            <div className="p-8 pb-6 border-b border-line">
+              <div className="flex items-start gap-4 mb-4">
+                <CategoryMark name={challenge.category} className="w-14 h-14" />
+                <div className="flex-1 min-w-0">
+                  <h3 className="display text-3xl mb-3 pr-8">{challenge.name}</h3>
 
-                {/* Description */}
-                <div className="mt-6 p-4 rounded-xl bg-slate-800/50 border border-slate-700/50">
-                  <p className="text-slate-300 text-base leading-relaxed whitespace-pre-line">
-                    {challenge.description}
-                  </p>
-                </div>
-
-                {/* File Download */}
-                {challenge.filePath && (
-                  <a
-                    href={`${backendUrl}/download/${challenge.filePath.split("/").pop()}`}
-                    className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/20 hover:border-cyan-500/40 transition-all font-semibold"
-                  >
-                    <FileDown className="w-5 h-5" />
-                    Download Challenge File
-                  </a>
-                )}
-              </div>
-
-              {/* Submit Flag Section */}
-              <div className="p-8">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2 rounded-lg bg-green-500/20 border border-green-500/30">
-                    <Flag className="w-6 h-6 text-green-400" />
-                  </div>
-                  <h4 className="text-xl font-bold text-white">Submit Your Flag</h4>
-                </div>
-
-                <div className="relative">
-                  <input
-                    value={flag}
-                    onChange={(e) => setFlag(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && submitFlag()}
-                    placeholder="FLAG{your_flag_here}"
-                    className="w-full bg-slate-800/50 text-slate-200 px-5 py-4 rounded-xl border border-blue-500/30 focus:border-blue-500/60 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-mono text-base placeholder:text-slate-500"
-                  />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                    <Zap className="w-5 h-5 text-blue-500/40" />
-                  </div>
-                </div>
-
-                {/* Message */}
-                {message && (
-                  <div
-                    className={`mt-4 p-4 rounded-xl border backdrop-blur-sm flex items-center gap-3 animate-[slideIn_0.3s_ease-out] ${
-                      message.type === "success"
-                        ? "bg-emerald-500/10 border-emerald-500/30"
-                        : message.type === "error"
-                        ? "bg-red-500/10 border-red-500/30"
-                        : "bg-blue-500/10 border-blue-500/30"
-                    }`}
-                  >
-                    {message.type === "success" && (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-                    )}
-                    {message.type === "error" && (
-                      <AlertTriangle className="w-5 h-5 text-red-400 flex-shrink-0" />
-                    )}
-                    {message.type === "info" && (
-                      <Loader2 className="w-5 h-5 text-blue-400 animate-spin flex-shrink-0" />
-                    )}
-                    <span
-                      className={`text-sm font-medium ${
-                        message.type === "success"
-                          ? "text-emerald-300"
-                          : message.type === "error"
-                          ? "text-red-300"
-                          : "text-blue-300"
-                      }`}
-                    >
-                      {message.text}
+                  {/* Meta Info */}
+                  <div className="flex flex-wrap gap-3 text-sm">
+                    <span className="tag px-3 py-1.5">{challenge.category}</span>
+                    <span className={`tag px-3 py-1.5 ${getDifficultyColor(challenge.difficulty)}`}>
+                      {challenge.difficulty}
                     </span>
+                    <span className="tag num px-3 py-1.5">{challenge.points} pts</span>
                   </div>
-                )}
-
-                {/* Buttons */}
-                <div className="flex justify-end gap-3 mt-6">
-                  <button
-                    onClick={onClose}
-                    className="px-6 py-3 rounded-xl border border-slate-600 text-slate-300 hover:text-white hover:border-slate-500 hover:bg-slate-800/50 transition-all font-semibold"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    disabled={loading || !flag.trim()}
-                    onClick={submitFlag}
-                    className={`px-8 py-3 rounded-xl font-bold bg-gradient-to-r from-blue-500 to-cyan-500 text-white hover:from-blue-600 hover:to-cyan-600 shadow-[0_4px_20px_rgba(59,130,246,0.3)] transition-all ${
-                      loading || !flag.trim()
-                        ? "opacity-50 cursor-not-allowed"
-                        : "hover:scale-105"
-                    }`}
-                  >
-                    {loading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Validating...
-                      </span>
-                    ) : (
-                      "Submit Flag"
-                    )}
-                  </button>
                 </div>
               </div>
-            </>
-          )}
-        </div>
+
+              {/* Description */}
+              <div className="mt-6 p-4 rounded-xl bg-page border border-line">
+                <p className="text-muted text-base leading-relaxed whitespace-pre-line">
+                  {challenge.description}
+                </p>
+              </div>
+
+              {/* File Download */}
+              {challenge.filePath && (
+                <a
+                  href={`${backendUrl}/download/${challenge.filePath.split("/").pop()}`}
+                  className="btn btn-quiet mt-4 px-4 py-2.5"
+                >
+                  <FileDown className="w-5 h-5" />
+                  Download challenge file
+                </a>
+              )}
+            </div>
+
+            {/* Submit Flag Section */}
+            <div className="p-8">
+              <label htmlFor="flag-input" className="block text-xl font-bold mb-4">
+                Submit your flag
+              </label>
+
+              <input
+                id="flag-input"
+                value={flag}
+                onChange={(e) => setFlag(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && submitFlag()}
+                placeholder="FLAG{your_flag_here}"
+                autoComplete="off"
+                spellCheck={false}
+                className="field w-full px-5 py-4 font-mono text-base"
+              />
+
+              {/* Message */}
+              {message && (
+                <div
+                  role="status"
+                  className={`mt-4 p-4 flex items-center gap-3 ${
+                    message.type === "success"
+                      ? "note-ok"
+                      : message.type === "error"
+                      ? "note-alert"
+                      : "note-info"
+                  }`}
+                >
+                  {message.type === "success" && <CheckCircle2 className="w-5 h-5 flex-shrink-0" />}
+                  {message.type === "error" && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}
+                  {message.type === "info" && <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" />}
+                  <span className="text-sm font-medium num">
+                    {wait > 0
+                      ? `${message.text.replace(/\.$/, "")}. You can try again in ${formatTime(wait)}.`
+                      : message.text}
+                  </span>
+                </div>
+              )}
+
+              {/* Buttons */}
+              <div className="flex justify-end gap-3 mt-6">
+                <button onClick={onClose} className="btn btn-quiet px-6 py-3">
+                  Cancel
+                </button>
+
+                <button
+                  disabled={loading || wait > 0 || !flag.trim()}
+                  onClick={submitFlag}
+                  className="btn btn-primary px-8 py-3"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Checking…
+                    </>
+                  ) : (
+                    "Submit flag"
+                  )}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
-
-      <style jsx>{`
-        @keyframes fadeIn {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-
-        @keyframes scaleIn {
-          from {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        @keyframes slideIn {
-          from {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
     </div>
   );
 }

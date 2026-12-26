@@ -3,6 +3,7 @@
  */
 
 import prisma from "../config/db.js";
+import { visibleSolves } from "../services/eventService.js";
 
 /* -------------------------------------------------------------------------- */
 /*                         GLOBAL USER LEADERBOARD                            */
@@ -10,9 +11,11 @@ import prisma from "../config/db.js";
 
 export async function getLeaderboard(req, res) {
   try {
+    const where = await visibleSolves(req);
     const users = await prisma.user.findMany({
       include: {
         solved: {
+          where,
           include: {
             challenge: { select: { id: true, points: true } }
           }
@@ -59,12 +62,14 @@ export async function getLeaderboard(req, res) {
 export async function getTeamLeaderboard(req, res) {
   try {
     const now = new Date();
+    const where = await visibleSolves(req);
 
     const teams = await prisma.team.findMany({
       include: {
         members: {
           include: {
             solved: {
+              where,
               include: {
                 challenge: { select: { id: true, points: true } }
               }
@@ -72,6 +77,7 @@ export async function getTeamLeaderboard(req, res) {
           }
         },
         solved: {
+          where,
           include: { challenge: true }
         }
       }
@@ -143,12 +149,14 @@ export async function getTeamMembersLeaderboard(req, res) {
       return res.status(400).json({ error: "Invalid team ID" });
     }
 
+    const where = await visibleSolves(req);
     const team = await prisma.team.findUnique({
       where: { id: teamId },
       include: {
         members: {
           include: {
             solved: {
+              where,
               include: {
                 challenge: { select: { id: true, points: true } }
               }

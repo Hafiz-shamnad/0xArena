@@ -1,6 +1,6 @@
 "use client";
 
-import { Shield, Lock } from "lucide-react";
+import { Clock, Lock } from "lucide-react";
 
 interface BanScreenProps {
   type: "temp" | "perm";
@@ -10,8 +10,8 @@ interface BanScreenProps {
 export default function BanScreen({ type, timer }: BanScreenProps) {
   const isTemp = type === "temp";
 
-  const title = isTemp ? "TEMPORARY BAN" : "PERMANENT BAN";
-  const Icon = isTemp ? Shield : Lock;
+  const title = isTemp ? "Temporary ban" : "Permanent ban";
+  const Icon = isTemp ? Clock : Lock;
   const message = isTemp
     ? "Your team violated rules. You may try again after the timer."
     : "Your team is permanently banned. Contact an administrator.";
@@ -24,49 +24,26 @@ export default function BanScreen({ type, timer }: BanScreenProps) {
     }
   };
 
-  const ButtonText = isTemp ? "REFRESH" : "CONTACT ADMIN";
+  const ButtonText = isTemp ? "Refresh" : "Contact admin";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-blue-950/20 to-slate-950 font-mono text-red-400 relative overflow-hidden">
-
-      {/* Background */}
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(239,68,68,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(239,68,68,0.03)_1px,transparent_1px)] bg-[size:50px_50px]" />
-
-        <div className="absolute w-96 h-96 rounded-full blur-3xl animate-pulse top-1/4 left-1/4 bg-red-500/10" />
-        <div className="absolute w-96 h-96 rounded-full blur-3xl animate-pulse bottom-1/4 right-1/4 bg-rose-500/10" />
-      </div>
-
+    <div className="min-h-screen flex items-center justify-center text-ink">
       {/* Card */}
-      <div className="relative bg-gradient-to-br from-slate-900/90 to-slate-950/90 backdrop-blur-2xl border border-red-500/60 rounded-3xl p-10 max-w-lg shadow-2xl shadow-red-500/20 flex flex-col items-center">
+      <div className="panel border-alert-fill p-10 max-w-lg flex flex-col items-center">
+        <Icon className="w-20 h-20 text-alert mb-4" strokeWidth={1.5} />
 
-        {/* Icon */}
-        <Icon className="w-20 h-20 text-red-500 mb-4 animate-pulse" />
+        <h1 className="display text-4xl mb-3 text-center">{title}</h1>
 
-        {/* Title */}
-        <h1 className="text-4xl font-black mb-3 tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-rose-500">
-          {title}
-        </h1>
-
-        {/* Message */}
-        <p className="text-base text-slate-300 text-center leading-relaxed px-4">
-          {message}
-        </p>
+        <p className="text-base text-muted text-center leading-relaxed px-4">{message}</p>
 
         {/* Timer */}
         {isTemp && timer && (
-          <div className="mt-8 px-8 py-4 bg-slate-950/60 border border-red-500/40 rounded-2xl backdrop-blur-xl">
-            <div className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-rose-400 tracking-[0.2em]">
-              {timer}
-            </div>
+          <div className="mt-8 px-8 py-4 bg-page border border-line rounded-xl">
+            <div className="text-6xl font-mono font-semibold num text-alert">{timer}</div>
           </div>
         )}
 
-        {/* Button */}
-        <button
-          onClick={handleButtonClick}
-          className="mt-8 w-full px-6 py-3 border-2 border-red-500/60 rounded-xl bg-red-500/10 backdrop-blur-xl font-bold text-base hover:bg-gradient-to-r hover:from-red-600 hover:to-rose-600 hover:text-white hover:border-red-500 transition-all"
-        >
+        <button onClick={handleButtonClick} className="btn btn-alert mt-8 w-full px-6 py-3 text-base">
           {ButtonText}
         </button>
       </div>

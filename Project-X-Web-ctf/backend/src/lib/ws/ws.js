@@ -11,7 +11,8 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const ALLOWED_ORIGINS = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-];
+  process.env.FRONTEND_URL,
+].filter(Boolean);
 
 let wss = null;
 let clients = new Set();

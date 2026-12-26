@@ -10,6 +10,7 @@ import express from "express";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 
 import { authenticate, requireAdmin } from "../middlewares/auth.js";
 
@@ -27,6 +28,8 @@ import {
   bulkHide,
   bulkRelease
 } from "../controllers/adminController.js";
+
+import { saveEvent, removeEvent } from "../controllers/eventController.js";
 
 const router = express.Router();
 
@@ -46,7 +49,14 @@ if (!fs.existsSync(UPLOAD_DIR)) {
 /* -------------------------------------------------------------------------- */
 
 const upload = multer({
-  dest: UPLOAD_DIR,
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    // Random prefix keeps the link unguessable; the name keeps its extension
+    filename: (req, file, cb) => {
+      const safeName = path.basename(file.originalname).replace(/[^\w.-]/g, "_").slice(-100);
+      cb(null, `${crypto.randomBytes(16).toString("hex")}-${safeName}`);
+    },
+  }),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
 });
 
@@ -82,6 +92,9 @@ router.patch("/challenge/:id/toggle", toggleRelease);
 /* -------------------------------------------------------------------------- */
 /*                                Team Management                               */
 /* -------------------------------------------------------------------------- */
+
+router.put("/event", saveEvent);
+router.delete("/event", removeEvent);
 
 router.get("/teams", getAllTeams);
 router.post("/team/:id/ban", banTeam);

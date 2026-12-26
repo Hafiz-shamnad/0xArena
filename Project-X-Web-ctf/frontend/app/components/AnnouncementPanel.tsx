@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { AlertTriangle, Ban, Bell, Flag, Megaphone } from "lucide-react";
 import { BACKEND_URL } from "../utils/constants";
 
 /* ----------------------------------------------------------
@@ -33,16 +34,12 @@ function timeAgo(dateString: string) {
 function classify(title: string) {
   const t = title.toLowerCase();
 
-  if (t.includes("ban"))
-    return { icon: "⛔", color: "border-red-500 bg-red-500/20" };
-  if (t.includes("release"))
-    return { icon: "🚀", color: "border-green-500 bg-green-500/20" };
-  if (t.includes("challenge"))
-    return { icon: "🏁", color: "border-yellow-400 bg-yellow-500/20" };
-  if (t.includes("penalty"))
-  return { icon: "⚠️", color: "border-orange-500 bg-orange-500/20" };
+  if (t.includes("ban")) return { Icon: Ban, color: "text-alert" };
+  if (t.includes("release")) return { Icon: Flag, color: "text-ok" };
+  if (t.includes("challenge")) return { Icon: Flag, color: "text-gold" };
+  if (t.includes("penalty")) return { Icon: AlertTriangle, color: "text-alert" };
 
-  return { icon: "⚡", color: "border-blue-400 bg-blue-500/20" };
+  return { Icon: Megaphone, color: "text-sea" };
 }
 
 /* ----------------------------------------------------------
@@ -50,17 +47,9 @@ function classify(title: string) {
  * ---------------------------------------------------------- */
 function NotificationToast({ text }: { text: string }) {
   return (
-    <div className="fixed bottom-6 right-6 px-4 py-3 rounded-xl bg-slate-800 border border-blue-500 text-blue-200 shadow-xl animate-slideInToast">
+    <div role="status" className="dialog fixed bottom-6 right-6 z-[70] px-4 py-3 flex items-center gap-3 text-ink">
+      <Bell className="w-4 h-4 text-sea" />
       {text}
-      <style>{`
-        @keyframes slideInToast {
-          from { transform: translateY(20px); opacity: 0; }
-          to { transform: translateY(0); opacity: 1; }
-        }
-        .animate-slideInToast {
-          animation: slideInToast 0.3s ease-out;
-        }
-      `}</style>
     </div>
   );
 }
@@ -132,7 +121,7 @@ export default function AnnouncementPanel({
       try {
         const msg = JSON.parse(ev.data);
         if (msg?.title) {
-          setToast(`🔔 ${msg.title}`);
+          setToast(msg.title);
           setTimeout(() => setToast(null), 3500);
         }
       } catch {}
@@ -163,61 +152,44 @@ export default function AnnouncementPanel({
   return (
     <>
       {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[59]"
-        onClick={onClose}
-      />
+      <div className="scrim fixed inset-0 z-[59]" onClick={onClose} />
 
       {/* Panel */}
       <div
         ref={ref}
-        className={`fixed right-4 top-16 w-80 h-[82vh] p-4 rounded-xl shadow-2xl 
-          bg-slate-900/95 border border-blue-500/40 backdrop-blur-xl 
-          z-[60] overflow-y-auto 
-          transition-all duration-300 
-          ${open ? "translate-x-0 opacity-100" : "translate-x-10 opacity-0"}
-        `}
-        style={{
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)",
-        }}
+        role="dialog"
+        aria-label="Announcements"
+        className="dialog fixed right-4 top-16 w-80 h-[82vh] p-4 z-[60] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-blue-300 text-lg font-bold">Announcements</h2>
-          <button
-            onClick={onClose}
-            className="text-blue-400 hover:text-blue-200 text-sm"
-          >
+          <h2 className="display text-lg">Announcements</h2>
+          <button onClick={onClose} className="text-sea hover:text-ink text-sm font-semibold">
             Close
           </button>
         </div>
 
         {/* Empty */}
         {anns.length === 0 && (
-          <p className="text-blue-400 text-sm">No announcements yet</p>
+          <p className="text-muted text-sm">No announcements yet</p>
         )}
 
         {/* LIST */}
         {anns.map((a) => {
-          const meta = classify(a.title);
+          const { Icon, color } = classify(a.title);
 
           return (
-            <div
-              key={a.id}
-              className={`mb-4 p-4 rounded-xl border ${meta.color} 
-                shadow-lg hover:scale-[1.02] transition-transform duration-200`}
-            >
+            <div key={a.id} className="mb-4 p-4 rounded-xl bg-page border border-line">
               <div className="flex items-center gap-3">
-                <span className="text-xl">{meta.icon}</span>
-                <h4 className="text-blue-100 font-bold text-md">{a.title}</h4>
+                <Icon className={`w-5 h-5 flex-shrink-0 ${color}`} />
+                <h4 className="font-bold break-words min-w-0">{a.title}</h4>
               </div>
 
-              <p className="text-blue-200 text-sm mt-2 leading-relaxed whitespace-pre-line">
+              <p className="text-muted text-sm mt-2 leading-relaxed whitespace-pre-line break-words">
                 {a.message}
               </p>
 
-              <div className="text-right text-xs text-blue-500 mt-3 italic">
+              <div className="text-right text-xs text-faint mt-3">
                 {timeAgo(a.createdAt)}
               </div>
             </div>

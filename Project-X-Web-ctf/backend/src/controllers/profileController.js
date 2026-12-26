@@ -3,6 +3,7 @@
  */
 
 import prisma from "../config/db.js";
+import { visibleSolves } from "../services/eventService.js";
 
 /* -------------------------------------------------------------------------- */
 /*                               REQ USER HELPER                              */
@@ -84,11 +85,15 @@ export async function getPublicProfile(req, res) {
       return res.status(400).json({ error: "Invalid username" });
     }
 
+    // Players always see their own latest solves
+    const where = req.user?.username === username ? {} : await visibleSolves(req);
+
     const user = await prisma.user.findUnique({
       where: { username },
       include: {
         team: true,
         solved: {
+          where,
           include: { challenge: true },
           orderBy: { createdAt: "desc" },
         },

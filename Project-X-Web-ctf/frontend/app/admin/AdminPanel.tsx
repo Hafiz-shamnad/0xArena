@@ -3,12 +3,14 @@
 import { useEffect, useState, useCallback } from "react";
 
 import AdminHeader from "./components/AdminHeader";
-import AdminTabs from "./components/AdminTabs";
+import AdminTabs, { type TabId } from "./components/AdminTabs";
 import ChallengeCreate from "./components/ChallengeCreate";
 import ChallengeManage from "./components/ChallengeManage";
 import TeamManager from "./components/TeamManager";
 import LeaderboardPanel from "./components/LeaderboardPanel";
 import AnnouncementCreate from "./components/AnnouncementCreate";
+import EventSettings from "./components/EventSettings";
+import type { Challenge } from "./types/Challenge";
 
 import ConfirmModal from "../components/ConfirmModal";
 import InputModal from "../components/InputModal";
@@ -19,9 +21,10 @@ import { useAdminModals } from "./hooks/useAdminModals";
 
 export default function AdminPanel() {
   const [activeTab, setActiveTab] = useState<
-    "create" | "manage" | "leaderboard" | "teams" | "announcement"
+    TabId
   >("create");
 
+  const [editing, setEditing] = useState<Challenge | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -45,6 +48,7 @@ export default function AdminPanel() {
     challenges,
     fetchChallenges,
     createChallenge,
+    updateChallenge,
     deleteChallenge,
     toggleRelease,
     bulkRelease,
@@ -71,16 +75,14 @@ export default function AdminPanel() {
   /* ------------------------ Render ------------------------ */
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-gray-100">
+    <div className="min-h-screen text-ink">
       {/* Toasts */}
       {(successMsg || errorMsg) && (
         <div
-          className={`fixed top-6 right-6 px-6 py-4 rounded-lg shadow-xl backdrop-blur-md border
-            ${
-              successMsg
-                ? "bg-green-600/10 border-green-500 text-green-300"
-                : "bg-red-600/10 border-red-500 text-red-300"
-            }`}
+          role="status"
+          className={`fixed top-6 right-6 z-[60] px-6 py-4 font-semibold ${
+            successMsg ? "note-ok" : "note-alert"
+          }`}
         >
           {successMsg || errorMsg}
         </div>
@@ -98,8 +100,9 @@ export default function AdminPanel() {
               try {
                 await createChallenge(fd);
                 showSuccess("Challenge created");
-              } catch {
-                showError("Failed to create challenge");
+              } catch (err) {
+                showError(err instanceof Error ? err.message : "Failed to create challenge");
+                throw err; // lets the form keep what was typed
               }
             }}
           />
@@ -115,6 +118,7 @@ export default function AdminPanel() {
               await toggleRelease(id, currentState);
               showSuccess(currentState ? "Hidden" : "Released");
             }}
+            onEdit={setEditing}
             onDelete={(id, name) =>
               openConfirm(
                 "Delete Challenge",
@@ -179,7 +183,51 @@ export default function AdminPanel() {
 
         {/* LEADERBOARD TAB */}
         {activeTab === "leaderboard" && <LeaderboardPanel />}
+
+        {/* EVENT TAB */}
+        {activeTab === "event" && (
+          <EventSettings
+            showSuccess={showSuccess}
+            showError={showError}
+            onRemove={(action) =>
+              openConfirm(
+                "Remove event",
+                "Challenges and flags will be open to everyone all the time. Solves and scores stay.",
+                action,
+                "danger"
+              )
+            }
+          />
+        )}
       </main>
+
+      {/* Edit challenge */}
+      {editing && (
+        <div className="scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Edit ${editing.name}`}
+            className="dialog w-full max-w-3xl max-h-full overflow-y-auto"
+          >
+            <ChallengeCreate
+              key={editing.id}
+              editing={editing}
+              onCancel={() => setEditing(null)}
+              onCreate={async (fd) => {
+                try {
+                  await updateChallenge(editing.id, fd);
+                  setEditing(null);
+                  showSuccess("Challenge saved");
+                } catch (err) {
+                  showError(err instanceof Error ? err.message : "Failed to save challenge");
+                  throw err; // lets the form keep what was typed
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Confirm Modal */}
       <ConfirmModal

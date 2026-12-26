@@ -12,7 +12,9 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV === "development"
     ? ["query", "error", "warn"]
-    : ["error"]
+    : ["error"],
+  // Never return flag hashes unless a query selects them explicitly
+  omit: { challenge: { flagHash: true } }
 });
 
 /**

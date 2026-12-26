@@ -3,6 +3,7 @@
  */
 
 import prisma from "../config/db.js";
+import { challengesHidden, closedReason, getEventState } from "../services/eventService.js";
 import {
   startChallengeContainer,
   stopChallengeContainer,
@@ -24,6 +25,11 @@ function requireUser(req) {
     throw error;
   }
   return req.user.id;
+}
+
+// Environments follow the event timer; admins can always test them
+async function environmentsClosed(req) {
+  return req.user?.role === "admin" ? null : closedReason(await getEventState());
 }
 
 async function ensureChallengeExists(challengeId) {
@@ -62,7 +68,14 @@ export async function getChallengeById(req, res) {
       }
     });
 
-    if (!challenge) return res.status(404).json({ error: "Challenge not found" });
+    // Unreleased challenges look the same as missing ones to players
+    if (
+      !challenge ||
+      (!challenge.released && req.user?.role !== "admin") ||
+      (await challengesHidden(req))
+    ) {
+      return res.status(404).json({ error: "Challenge not found" });
+    }
 
     const base = getBaseUrl(req);
 
@@ -84,7 +97,23 @@ export async function getChallengeById(req, res) {
 
 export async function getChallenges(req, res) {
   try {
+    if (await challengesHidden(req)) return res.json([]);
+
+    // Public route: released challenges only. Admins use /api/admin/challenges.
     const challenges = await prisma.challenge.findMany({
+      where: { released: true },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        category: true,
+        difficulty: true,
+        points: true,
+        filePath: true,
+        released: true,
+        hasContainer: true,
+        createdAt: true
+      },
       orderBy: { createdAt: "desc" }
     });
 
@@ -101,6 +130,8 @@ export async function getChallenges(req, res) {
 
 export async function getPublicChallenges(req, res) {
   try {
+    if (await challengesHidden(req)) return res.json([]);
+
     const challenges = await prisma.challenge.findMany({
       where: { released: true },
       select: {
@@ -131,6 +162,10 @@ export async function getPublicChallenges(req, res) {
 export async function startChallenge(req, res) {
   try {
     const userId = requireUser(req);
+
+    const closed = await environmentsClosed(req);
+    if (closed) return res.status(403).json({ error: closed });
+
     const challengeId = Number(req.params.id);
 
     const challenge = await ensureChallengeExists(challengeId);
@@ -204,6 +239,10 @@ export async function getChallengeInstance(req, res) {
 export async function spawnChallengeInstance(req, res) {
   try {
     const userId = requireUser(req);
+
+    const closed = await environmentsClosed(req);
+    if (closed) return res.status(403).json({ error: closed });
+
     const challengeId = Number(req.params.id);
 
     const challenge = await ensureChallengeExists(challengeId);
@@ -234,6 +273,10 @@ export async function spawnChallengeInstance(req, res) {
 export async function extendInstance(req, res) {
   try {
     const userId = requireUser(req);
+
+    const closed = await environmentsClosed(req);
+    if (closed) return res.status(403).json({ error: closed });
+
     const challengeId = Number(req.params.id);
 
     const challenge = await ensureChallengeExists(challengeId);

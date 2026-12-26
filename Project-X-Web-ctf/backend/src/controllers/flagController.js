@@ -4,9 +4,32 @@
 
 import prisma from "../config/db.js";
 import hashFlag from "../utils/hashFlag.js";
+import { closedReason, getEventState } from "../services/eventService.js";
 
 const FIRST_SOLVER_BONUS = 0.5;
 const POINT_DECAY = 0.05;
+
+// This many wrong flags on one challenge within the window means a wait
+const WRONG_LIMIT = 5;
+const WRONG_WINDOW_MS = 60_000;
+const WAIT_MS = 60_000;
+
+/** Seconds until this player or team may try the challenge again; 0 when they may now */
+async function secondsToWait(tx, solver, challengeId) {
+  const wrong = await tx.attempt.findMany({
+    where: { challengeId, correct: false, user: solver },
+    orderBy: { attemptAt: "desc" },
+    take: WRONG_LIMIT,
+    select: { attemptAt: true }
+  });
+  if (wrong.length < WRONG_LIMIT) return 0;
+
+  const newest = wrong[0].attemptAt.getTime();
+  const oldest = wrong[WRONG_LIMIT - 1].attemptAt.getTime();
+  if (newest - oldest > WRONG_WINDOW_MS) return 0;
+
+  return Math.max(0, Math.ceil((newest + WAIT_MS - Date.now()) / 1000));
+}
 
 /* -------------------------------------------------------------------------- */
 /*                           AUTH HELPER (Cookie Based)                       */
@@ -84,9 +107,12 @@ export async function submitFlag(req, res) {
 
     const { challengeId, flag } = req.body;
 
-    if (!challengeId || !flag) {
+    if (!challengeId || !flag || typeof flag !== "string") {
       return res.status(400).json({ error: "challengeId and flag are required" });
     }
+
+    const closed = closedReason(await getEventState());
+    if (closed) return res.status(403).json({ status: "closed", error: closed });
 
     const cid = Number(challengeId);
     if (isNaN(cid)) {
@@ -130,81 +156,84 @@ export async function submitFlag(req, res) {
       return res.status(403).json({ error: "Challenge not yet released" });
     }
 
-    /* ---------------------------------------------------------------------- */
-    /* Prevent Duplicate Solve                                                 */
-    /* ---------------------------------------------------------------------- */
-
-    const existingSolve = await prisma.solved.findFirst({
-      where: {
-        OR: [
-          { userId, challengeId: cid },
-          user.teamId ? { teamId: user.teamId, challengeId: cid } : undefined
-        ].filter(Boolean)
-      }
-    });
-
-    if (existingSolve) {
-      return res.json({
-        status: "already_solved",
-        message: "You or your team has already solved this challenge"
-      });
-    }
-
-    /* ---------------------------------------------------------------------- */
-    /* Validate Flag                                                           */
-    /* ---------------------------------------------------------------------- */
-
     const correct = hashFlag(flag) === challenge.flagHash;
+    const solver = user.teamId ? { teamId: user.teamId } : { id: userId };
+    const lockKey = `flag:${user.teamId ? `team${user.teamId}` : `user${userId}`}:${cid}`;
 
-    await prisma.attempt.create({
-      data: {
-        userId,
-        challengeId: cid,
-        ip: req.headers["x-forwarded-for"]?.split(",")[0] || req.ip,
-        correct
+    // One submission per team and challenge at a time, so sending many at once
+    // can neither get around the limit nor score twice
+    const reply = await prisma.$transaction(async (tx) => {
+      const [{ locked }] = await tx.$queryRaw`
+        SELECT pg_try_advisory_xact_lock(hashtext(${lockKey}::text)) AS locked`;
+      if (!locked) {
+        return {
+          code: 429,
+          body: { status: "busy", error: "Another flag from your team is being checked. Try again." }
+        };
       }
-    });
 
-    if (!correct) {
-      return res.json({ status: "incorrect", message: "Incorrect flag" });
-    }
-
-    /* ---------------------------------------------------------------------- */
-    /* Dynamic Scoring                                                         */
-    /* ---------------------------------------------------------------------- */
-
-    const solveCount = await prisma.solved.count({
-      where: { challengeId: cid }
-    });
-
-    let awarded = challenge.points;
-
-    if (solveCount === 0) {
-      // First blood bonus
-      awarded = Math.ceil(awarded * (1 + FIRST_SOLVER_BONUS));
-    } else {
-      // Decay formula
-      const decay = Math.max(0, 1 - POINT_DECAY * solveCount);
-      awarded = Math.max(10, Math.ceil(awarded * decay));
-    }
-
-    /* ---------------------------------------------------------------------- */
-    /* Record Solve                                                            */
-    /* ---------------------------------------------------------------------- */
-
-    await prisma.solved.create({
-      data: {
-        userId,
-        teamId: user.teamId,
-        challengeId: cid,
-        points: awarded
+      const existingSolve = await tx.solved.findFirst({
+        where: { challengeId: cid, OR: [{ userId }, ...(user.teamId ? [{ teamId: user.teamId }] : [])] }
+      });
+      if (existingSolve) {
+        return {
+          code: 200,
+          body: {
+            status: "already_solved",
+            message: "You or your team has already solved this challenge"
+          }
+        };
       }
+
+      const wait = await secondsToWait(tx, solver, cid);
+      if (wait > 0) {
+        return {
+          code: 429,
+          body: { status: "wait", retryAfter: wait, error: "Too many wrong flags for this challenge." }
+        };
+      }
+
+      await tx.attempt.create({
+        data: {
+          userId,
+          challengeId: cid,
+          ip: req.headers["x-forwarded-for"]?.split(",")[0] || req.ip,
+          correct
+        }
+      });
+
+      if (!correct) {
+        return {
+          code: 200,
+          body: {
+            status: "incorrect",
+            message: "Incorrect flag",
+            retryAfter: await secondsToWait(tx, solver, cid)
+          }
+        };
+      }
+
+      const solveCount = await tx.solved.count({ where: { challengeId: cid } });
+
+      let awarded = challenge.points;
+      if (solveCount === 0) {
+        // First blood bonus
+        awarded = Math.ceil(awarded * (1 + FIRST_SOLVER_BONUS));
+      } else {
+        // Decay formula
+        const decay = Math.max(0, 1 - POINT_DECAY * solveCount);
+        awarded = Math.max(10, Math.ceil(awarded * decay));
+      }
+
+      await tx.solved.create({
+        data: { userId, teamId: user.teamId, challengeId: cid, points: awarded }
+      });
+
+      return { code: 200, body: { status: "correct", pointsAwarded: awarded } };
     });
 
-    return res.json({
-      status: "correct",
-      pointsAwarded: awarded
-    });
+    if (reply.body.retryAfter) res.set("Retry-After", String(reply.body.retryAfter));
+    return res.status(reply.code).json(reply.body);
 
   } catch (err) {
     console.error("Flag submit error:", err);

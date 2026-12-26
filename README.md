@@ -1,19 +1,19 @@
-# ⚔️ Project-X — Open-Source CTF Platform
+# ⚔️ 0xArena — Open-Source CTF Platform
 
-> **Project-X** is an open-source, next-generation Capture The Flag (CTF) and cybersecurity learning platform built for students, ethical hackers, and communities.
+> **0xArena** is an open-source, next-generation Capture The Flag (CTF) and cybersecurity learning platform built for students, ethical hackers, and communities.
 > Designed for smooth challenge delivery, secure flag validation, real-time leaderboards, and a sleek hacker-themed interface — all under the **GNU GPL License**.
 
 ---
 
-![Project-X Banner](./banner.png)
+![0xArena logo](./0xarena-logo.png)
 
 ---
 
 ## 🧠 Overview
 
-**Project-X** is an end-to-end platform that powers cybersecurity competitions, training labs, and community challenges.
+**0xArena** is an end-to-end platform that powers cybersecurity competitions, training labs, and community challenges.
 
-Built with a modular architecture, Project-X offers:
+Built with a modular architecture, 0xArena offers:
 
 * Role-based authentication
 * Dynamic scoring
@@ -49,6 +49,12 @@ Perfect for universities, hackathons, student clubs, training centers, and cyber
 
 * Real-time ranking
 * Individual + Team-based scores
+
+### ⏱️ **Event Timer**
+- Set the start, end and optional score freeze in Admin → Event timer. Without an event the arena is always open.
+- Players see a countdown instead of challenges before the start, and flags close at the end.
+- During a freeze only admins see new scores; the final result shows when the event ends.
+- After 5 wrong flags on one challenge within a minute, a team waits 60 seconds.
 
 ### 👥 **Team Collaboration**
 
@@ -124,22 +130,38 @@ cd project-x
 > This method runs the entire platform in containers:
 > **Frontend + Backend + PostgreSQL + Prisma Migrations**
 
+### ⚙️ Configure
+
+```bash
+cd Project-X-Web-ctf
+cp .env.example .env
+```
+
+Fill in `.env`. Make each secret with `openssl rand -hex 32`, and choose your own `ADMIN_PASSWORD`: there is no default admin login.
+
 ### ▶️ Start Everything
 
 ```bash
-docker-compose up --build
+docker compose up -d --build
 ```
 
 ### 🛑 Stop Everything
 
 ```bash
-docker-compose down
+docker compose down
 ```
 
 After build completes, access:
 
 👉 **Frontend:** [http://localhost:3000](http://localhost:3000)
-👉 **Backend API:** [http://localhost:8000](http://localhost:8000)
+👉 **Backend API:** [http://localhost:4000/api/health](http://localhost:4000/api/health)
+
+### 🌍 Putting it online
+
+* Serve the site and the API from **one hostname over HTTPS**: a reverse proxy sends `/api`, `/ws` and `/uploads` to port 4000 and everything else to port 3000. Block ports 3000 and 4000 from the internet.
+* Set `FRONTEND_URL=https://ctf.example.com` and `NEXT_PUBLIC_API_URL=https://ctf.example.com/api`, then rebuild.
+* **Upgrading from an older version:** an admin still using the old default password gets `ADMIN_PASSWORD` on the next start. An existing database volume keeps its old password, so change that inside Postgres first.
+* Challenge environments are off by default, because they need access to the Docker socket.
 
 ---
 
@@ -229,7 +251,7 @@ export function middleware(req: NextRequest) {
 
 # 🧾 License
 
-**Project-X is open-source under the GNU General Public License (GPL).**
+**0xArena is open-source under the GNU General Public License (GPL).**
 
 ✔️ Free to use
 ✔️ Free to modify
@@ -247,5 +269,5 @@ For full legal text, see: **LICENSE** file.
 
 ---
 
-> 🧠 **"Hack. Learn. Grow. — Project-X empowers the next generation of cybersecurity talent."**
+> 🧠 **"Hack. Learn. Grow. — 0xArena empowers the next generation of cybersecurity talent."**
 

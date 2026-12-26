@@ -3,6 +3,7 @@
  */
 
 import prisma from "../config/db.js";
+import { visibleSolves } from "../services/eventService.js";
 import crypto from "crypto";
 
 /* -------------------------------------------------------------------------- */
@@ -139,7 +140,8 @@ export async function getMyTeam(req, res) {
     });
 
     if (!user?.teamId) {
-      return res.status(404).json({ error: "User does not belong to a team" });
+      // Not having a team yet is a normal state, not an error
+      return res.json({ team: null });
     }
 
     const team = await prisma.team.findUnique({
@@ -209,12 +211,17 @@ export async function getTeamSolves(req, res) {
     const teamId = Number(req.params.id);
     if (isNaN(teamId)) return res.status(400).json({ error: "Invalid team ID" });
 
+    // A team always sees its own latest solves
+    const me = await prisma.user.findUnique({ where: { id: req.user.id }, select: { teamId: true } });
+    const where = me?.teamId === teamId ? {} : await visibleSolves(req);
+
     const team = await prisma.team.findUnique({
       where: { id: teamId },
       include: {
         members: {
           include: {
             solved: {
+              where,
               include: { challenge: true },
               orderBy: { solvedAt: "asc" }
             }

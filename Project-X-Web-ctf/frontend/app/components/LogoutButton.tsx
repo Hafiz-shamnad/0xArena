@@ -26,12 +26,9 @@ export default function LogoutButton() {
   };
 
   return (
-    <button
-      onClick={handleLogout}
-      className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-xl hover:bg-red-500 transition"
-    >
+    <button onClick={handleLogout} className="btn btn-alert px-4 py-2">
       <LogOut className="w-4 h-4" />
-      {loading ? "Logging out…" : "Logout"}
+      {loading ? "Logging out…" : "Log out"}
     </button>
   );
 }

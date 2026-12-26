@@ -1,0 +1,8 @@
+node_modules
+uploads
+.env*
+*.log
+# Challenge sources contain the flags
+challenges
+dockerfile
+.dockerignore

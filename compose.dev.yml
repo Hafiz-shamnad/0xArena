@@ -1,0 +1,94 @@
+# 0xArena — development stack (hot reload)
+#   docker compose -f compose.dev.yml up        → web http://localhost:3000, API http://localhost:8000/api
+#   docker compose -f compose.dev.yml down      (add -v to wipe the dev database)
+# The API is published on 8000 because the DevBox Portal owns 4000.
+# Challenge instances (spawn/start) are off here: they need /var/run/docker.sock,
+# which gives the backend root-level control of the machine.
+name: project-x-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: projectx
+      POSTGRES_PASSWORD: projectx_local
+      POSTGRES_DB: projectx
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]  # dev only: fast, not crash-safe
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U projectx -d projectx"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: node:20-bookworm
+    user: "1000:1000"
+    init: true
+    depends_on:
+      db: { condition: service_healthy }
+    working_dir: /app
+    environment:
+      HOME: /tmp
+      NODE_ENV: development
+      PORT: "4000"
+      DATABASE_URL: postgresql://projectx:projectx_local@db:5432/projectx?schema=public
+      DIRECT_URL: postgresql://projectx:projectx_local@db:5432/projectx?schema=public
+      JWT_SECRET: dev-only-jwt-secret-do-not-deploy
+      JWT_EXPIRES_IN: 7d
+      BCRYPT_ROUNDS: "10"
+      FLAG_SALT: dev-only-flag-salt
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: dev-only-admin-password
+      UPLOAD_DIR: uploads
+      FRONTEND_URL: http://localhost:3000
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ ! -f node_modules/.installed ] || [ package-lock.json -nt node_modules/.installed ]; then
+          npm ci && touch node_modules/.installed
+        fi
+        npx prisma generate
+        npx prisma migrate deploy
+        node prisma/seed.js
+        exec npx nodemon --watch src --watch server.js server.js
+    volumes:
+      - ./Project-X-Web-ctf/backend:/app
+    ports:
+      - "8000:4000"             # forwarded to Windows: http://localhost:8000
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  frontend:
+    image: node:20-bookworm
+    user: "1000:1000"
+    init: true
+    working_dir: /app
+    environment:
+      HOME: /tmp
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ ! -f node_modules/.installed ] || [ package-lock.json -nt node_modules/.installed ]; then
+          npm ci && touch node_modules/.installed
+        fi
+        exec npx next dev -H 0.0.0.0 -p 3000
+    volumes:
+      - ./Project-X-Web-ctf/frontend:/app
+    ports:
+      - "3000:3000"             # forwarded to Windows: http://localhost:3000
+
+volumes:
+  pgdata:

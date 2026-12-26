@@ -8,7 +8,11 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+
+# Written into the browser bundle at build time
+ARG NEXT_PUBLIC_API_URL
+RUN test -n "$NEXT_PUBLIC_API_URL" || { echo "NEXT_PUBLIC_API_URL build arg is required"; exit 1; }
+RUN NEXT_PUBLIC_API_URL="$NEXT_PUBLIC_API_URL" npm run build && npm prune --omit=dev
 
 # ---------------------------
 # 2. Runner
@@ -18,11 +22,13 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/public ./public
+COPY --from=builder --chown=node:node /app/.next ./.next
+
+USER node
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["node_modules/.bin/next", "start"]

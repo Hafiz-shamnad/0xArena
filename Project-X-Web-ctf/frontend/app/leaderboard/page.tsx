@@ -1,7 +1,10 @@
 "use client";
 
+import { NameMark, Loader } from "../components/Mark";
+import { EventTimer, FreezeNote } from "../components/EventTimer";
+import { useEvent } from "../hooks/useEvent";
 import { useEffect, useState } from "react";
-import { Trophy, Flag, Medal, Crown, Award, Zap, TrendingUp } from "lucide-react";
+import { Trophy, Flag } from "lucide-react";
 
 export const BACKEND_URL =
   process.env.NEXT_PUBLIC_API_URL;
@@ -16,8 +19,12 @@ interface TeamData {
 export default function LeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<TeamData[]>([]);
   const [loading, setLoading] = useState(true);
+  const eventState = useEvent();
+  const { loaded, status, frozen } = eventState;
 
   useEffect(() => {
+    if (!loaded) return;
+
     const load = async () => {
       try {
         const res = await fetch(`${BACKEND_URL}/leaderboard/teams`, {
@@ -43,15 +50,12 @@ export default function LeaderboardPage() {
     };
 
     load();
-  }, []);
+  }, [loaded, status, frozen]); // the scores change when a freeze starts or ends
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto"></div>
-          <p className="text-blue-400 text-lg font-mono">Loading leaderboard...</p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader label="Loading leaderboard" />
       </div>
     );
   }
@@ -60,75 +64,49 @@ export default function LeaderboardPage() {
   const rest = leaderboard.slice(3);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 relative overflow-hidden">
-      {/* Background Effects */}
-      <div className="fixed inset-0 z-0">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
-      </div>
-
-      <div className="relative z-10 max-w-6xl mx-auto px-6 py-12">
+    <div className="min-h-screen text-ink">
+      <div className="max-w-6xl mx-auto px-6 py-12">
         {/* HEADER */}
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-4 mb-4">
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-amber-500/10 border border-yellow-500/30 backdrop-blur-sm animate-pulse">
-              <Trophy className="w-12 h-12 text-yellow-400" />
-            </div>
-          </div>
-          <h1 className="text-6xl font-black bg-gradient-to-r from-blue-300 via-cyan-300 to-purple-300 bg-clip-text text-transparent mb-3">
-            Leaderboard
-          </h1>
-          <p className="text-blue-400/70 text-lg font-mono">Top teams competing for glory</p>
+          <Trophy className="w-14 h-14 text-gold mx-auto mb-4" strokeWidth={1.5} />
+          <h1 className="display text-4xl sm:text-6xl mb-3">Leaderboard</h1>
+          <p className="text-muted text-lg">Top teams competing for glory</p>
+          <EventTimer state={eventState} className="justify-center mt-6" />
+          <FreezeNote state={eventState} className="max-w-2xl mx-auto mt-6" />
         </div>
 
-        {/* ====================================================== */}
-        {/*                    TOP 3 PODIUM                       */}
-        {/* ====================================================== */}
+        {/* TOP 3 PODIUM */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-end mb-20">
-          {/* #2 - Silver */}
           <PodiumCard rank={2} data={top3[1]} size="small" />
-
-          {/* #1 - Gold */}
           <PodiumCard rank={1} data={top3[0]} size="large" />
-
-          {/* #3 - Bronze */}
           <PodiumCard rank={3} data={top3[2]} size="small" />
         </div>
 
-        {/* ====================================================== */}
-        {/*                    REST OF TEAMS                       */}
-        {/* ====================================================== */}
+        {/* REST OF TEAMS */}
         {rest.length > 0 && (
-          <div className="backdrop-blur-md bg-slate-900/40 border border-blue-500/30 rounded-3xl overflow-hidden shadow-[0_8px_32px_rgba(59,130,246,0.2)]">
+          <div className="panel overflow-hidden">
             {/* Header */}
-            <div className="px-8 py-6 border-b border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-blue-500/5 to-transparent">
-              <div className="flex items-center gap-3">
-                <TrendingUp className="w-6 h-6 text-blue-400" />
-                <h2 className="text-2xl font-bold text-blue-300">All Teams</h2>
-                <span className="ml-auto px-3 py-1 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 text-sm font-mono">
-                  {rest.length} teams
-                </span>
-              </div>
+            <div className="px-8 py-6 border-b border-line flex items-center gap-3">
+              <h2 className="display text-2xl">All teams</h2>
+              <span className="ml-auto num text-muted text-sm">
+                {rest.length} {rest.length === 1 ? "team" : "teams"}
+              </span>
             </div>
 
             {/* Rows */}
-            <div className="divide-y divide-blue-500/10">
+            <div className="divide-y divide-line/60">
               {rest.map((t, idx) => (
                 <div
                   key={t.id}
-                  className="px-8 py-5 flex justify-between items-center hover:bg-blue-500/10 transition-all duration-300 group"
+                  className="px-8 py-5 flex justify-between items-center gap-4 hover:bg-raised transition-colors"
                 >
                   {/* Left */}
-                  <div className="flex items-center gap-6">
-                    <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-blue-500/30 group-hover:border-blue-500/50 transition-all">
-                      <span className="text-blue-400 font-black text-lg">#{idx + 4}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-100 font-bold text-lg block group-hover:text-blue-200 transition-colors">
-                        {t.teamName}
-                      </span>
-                      <span className="text-slate-500 text-sm font-mono flex items-center gap-2 mt-1">
+                  <div className="flex items-center gap-6 min-w-0">
+                    <span className="num text-muted font-bold text-lg w-8">{idx + 4}</span>
+                    <NameMark name={t.teamName} className="w-10 h-10" />
+                    <div className="min-w-0">
+                      <span className="font-bold text-lg block break-words">{t.teamName}</span>
+                      <span className="num text-muted text-sm flex items-center gap-2 mt-1">
                         <Flag className="w-3 h-3" />
                         {t.solved} challenges solved
                       </span>
@@ -136,11 +114,9 @@ export default function LeaderboardPage() {
                   </div>
 
                   {/* Right */}
-                  <div className="text-right">
-                    <div className="px-4 py-2 rounded-xl bg-gradient-to-br from-emerald-500/20 to-green-500/10 border border-emerald-500/30">
-                      <span className="text-emerald-300 font-black text-xl">{t.score}</span>
-                      <span className="text-emerald-400/70 text-sm ml-1">pts</span>
-                    </div>
+                  <div className="text-right num whitespace-nowrap">
+                    <span className="font-bold text-xl">{t.score}</span>
+                    <span className="text-muted text-sm ml-1">pts</span>
                   </div>
                 </div>
               ))}
@@ -151,8 +127,7 @@ export default function LeaderboardPage() {
         {/* Empty State */}
         {leaderboard.length === 0 && (
           <div className="text-center py-20">
-            <Trophy className="w-20 h-20 text-slate-700 mx-auto mb-6" />
-            <p className="text-slate-400 text-xl font-mono">No teams yet. Be the first!</p>
+            <p className="text-muted text-xl">No teams yet. Be the first!</p>
           </div>
         )}
       </div>
@@ -163,6 +138,12 @@ export default function LeaderboardPage() {
 /* ======================================================
  *                PODIUM CARD COMPONENT
  * ====================================================== */
+const PODIUM: Record<number, string> = {
+  1: "lit-gold lit-lead",
+  2: "lit-silver",
+  3: "lit-bronze",
+};
+
 function PodiumCard({
   rank,
   data,
@@ -172,116 +153,37 @@ function PodiumCard({
   data?: TeamData;
   size: "small" | "large";
 }) {
+  const large = size === "large";
+  const height = large ? "h-80" : "h-64";
+
   if (!data) {
     return (
-      <div className={`${size === "large" ? "h-80" : "h-64"} rounded-3xl border-2 border-dashed border-slate-700/30 flex items-center justify-center`}>
-        <p className="text-slate-600 font-mono">No team yet</p>
+      <div className={`${height} rounded-[22px] border border-dashed border-line flex items-center justify-center`}>
+        <p className="text-faint">No team yet</p>
       </div>
     );
   }
 
-  const isFirst = rank === 1;
-  const isSecond = rank === 2;
-  const isThird = rank === 3;
-
-  const height = size === "large" ? "h-80" : "h-64";
-  
-  // Color schemes for each rank
-  const colorScheme = isFirst
-    ? {
-        bg: "from-yellow-500/20 via-amber-500/10 to-orange-500/5",
-        border: "border-yellow-500/40",
-        shadow: "shadow-[0_8px_40px_rgba(234,179,8,0.3)]",
-        glow: "bg-yellow-500/20",
-        iconBg: "from-yellow-500/30 to-amber-500/20",
-        iconBorder: "border-yellow-500/50",
-        iconColor: "text-yellow-400",
-        rankColor: "text-yellow-300",
-        nameColor: "text-yellow-100",
-        emoji: "👑",
-      }
-    : isSecond
-    ? {
-        bg: "from-slate-400/20 via-slate-500/10 to-slate-600/5",
-        border: "border-slate-400/40",
-        shadow: "shadow-[0_8px_30px_rgba(148,163,184,0.3)]",
-        glow: "bg-slate-400/20",
-        iconBg: "from-slate-400/30 to-slate-500/20",
-        iconBorder: "border-slate-400/50",
-        iconColor: "text-slate-300",
-        rankColor: "text-slate-300",
-        nameColor: "text-slate-100",
-        emoji: "🥈",
-      }
-    : {
-        bg: "from-amber-700/20 via-orange-800/10 to-amber-900/5",
-        border: "border-amber-700/40",
-        shadow: "shadow-[0_8px_30px_rgba(180,83,9,0.3)]",
-        glow: "bg-amber-700/20",
-        iconBg: "from-amber-700/30 to-orange-800/20",
-        iconBorder: "border-amber-700/50",
-        iconColor: "text-amber-600",
-        rankColor: "text-amber-600",
-        nameColor: "text-amber-100",
-        emoji: "🥉",
-      };
-
   return (
     <div
-      className={`relative flex flex-col items-center justify-between ${height}
-        backdrop-blur-md bg-gradient-to-br ${colorScheme.bg} border-2 ${colorScheme.border} 
-        rounded-3xl p-6 ${colorScheme.shadow} hover:scale-105 transition-all duration-300 group overflow-hidden`}
+      className={`flex flex-col items-center justify-center text-center ${rank === 1 ? "order-first md:order-none" : ""} ${height} lit ${PODIUM[rank]} p-6`}
     >
-      {/* Background Glow */}
-      <div className={`absolute inset-0 ${colorScheme.glow} rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
-  
+      <NameMark
+        name={data.teamName}
+        className={`${large ? "w-20 h-20" : "w-14 h-14"} mb-4`}
+      />
 
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center flex-1 justify-center">
-        {/* Medal/Trophy Icon */}
-        <div className={`p-4 rounded-2xl bg-gradient-to-br ${colorScheme.iconBg} border-2 ${colorScheme.iconBorder} mb-4 group-hover:scale-110 transition-transform duration-300`}>
-          {isFirst ? (
-            <Crown className={`${size === "large" ? "w-16 h-16" : "w-12 h-12"} ${colorScheme.iconColor}`} />
-          ) : isSecond ? (
-            <Medal className={`${size === "large" ? "w-16 h-16" : "w-12 h-12"} ${colorScheme.iconColor}`} />
-          ) : (
-            <Award className={`${size === "large" ? "w-16 h-16" : "w-12 h-12"} ${colorScheme.iconColor}`} />
-          )}
-        </div>
+      <span className="display num tone text-3xl">#{rank}</span>
 
-        {/* Rank Badge */}
-        <div className={`px-4 py-2 rounded-xl bg-slate-900/50 border ${colorScheme.iconBorder} mb-3`}>
-          <span className={`text-3xl font-black ${colorScheme.rankColor}`}>#{rank}</span>
-        </div>
-
-        {/* Team Name */}
-        <div className={`text-center mb-4 ${size === "large" ? "text-2xl" : "text-xl"} font-black ${colorScheme.nameColor} px-4`}>
-          {data.teamName}
-        </div>
-
-        {/* Stats */}
-        <div className="space-y-2 text-center">
-          <div className={`px-6 py-3 rounded-xl bg-slate-900/60 border ${colorScheme.iconBorder} backdrop-blur-sm`}>
-            <div className="flex items-center gap-2 justify-center">
-              <Zap className={`w-5 h-5 ${colorScheme.iconColor}`} />
-              <span className={`${size === "large" ? "text-2xl" : "text-xl"} font-black ${colorScheme.nameColor}`}>
-                {data.score}
-              </span>
-              <span className="text-slate-400 text-sm">points</span>
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-center gap-2 text-slate-400 text-sm">
-            <Flag className="w-4 h-4" />
-            <span>{data.solved} solved</span>
-          </div>
-        </div>
+      <div className={`display ${large ? "text-2xl" : "text-xl"} mt-1 mb-3 px-4 line-clamp-2`}>
+        {data.teamName}
       </div>
 
-      {/* Rank Emoji at bottom */}
-      <div className="text-4xl opacity-20 mt-4">
-        {colorScheme.emoji}
+      <div className="num">
+        <span className={`${large ? "text-2xl" : "text-xl"} font-bold`}>{data.score}</span>{" "}
+        <span className="text-sm text-muted">points</span>
       </div>
+      <div className="num text-sm text-muted mt-1">{data.solved} solved</div>
     </div>
   );
 }
