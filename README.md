@@ -1,19 +1,19 @@
-# ⚔️ Project-X — Open-Source CTF Platform
+# ⚔️ 0xArena — Open-Source CTF Platform
 
-> **Project-X** is an open-source, next-generation Capture The Flag (CTF) and cybersecurity learning platform built for students, ethical hackers, and communities.
+> **0xArena** is an open-source, next-generation Capture The Flag (CTF) and cybersecurity learning platform built for students, ethical hackers, and communities.
 > Designed for smooth challenge delivery, secure flag validation, real-time leaderboards, and a sleek hacker-themed interface — all under the **GNU GPL License**.
 
 ---
 
-![Project-X Banner](./banner.png)
+![0xArena Banner](./banner.png)
 
 ---
 
 ## 🧠 Overview
 
-**Project-X** is an end-to-end platform that powers cybersecurity competitions, training labs, and community challenges.
+**0xArena** is an end-to-end platform that powers cybersecurity competitions, training labs, and community challenges.
 
-Built with a modular architecture, Project-X offers:
+Built with a modular architecture, 0xArena offers:
 
 * Role-based authentication
 * Dynamic scoring
@@ -84,7 +84,7 @@ Perfect for universities, hackathons, student clubs, training centers, and cyber
 ## 📁 Project Structure
 
 ```
-Project-X/
+0xArena/
 │
 ├── frontend/                   # Next.js + Tailwind UI
 │   ├── components/             # UI components
@@ -113,8 +113,8 @@ Project-X/
 ## 🧩 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/project-x.git
-cd project-x
+git clone https://github.com/Hafiz-shamnad/0xArena.git
+cd 0xArena
 ```
 
 ---
@@ -229,7 +229,7 @@ export function middleware(req: NextRequest) {
 
 # 🧾 License
 
-**Project-X is open-source under the GNU General Public License (GPL).**
+**0xArena is open-source under the GNU General Public License (GPL).**
 
 ✔️ Free to use
 ✔️ Free to modify
@@ -247,5 +247,5 @@ For full legal text, see: **LICENSE** file.
 
 ---
 
-> 🧠 **"Hack. Learn. Grow. — Project-X empowers the next generation of cybersecurity talent."**
+> 🧠 **"Hack. Learn. Grow. — 0xArena empowers the next generation of cybersecurity talent."**
 
