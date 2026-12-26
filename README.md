@@ -1,251 +1,213 @@
-# ⚔️ 0xArena — Open-Source CTF Platform
+# 0xArena
 
-> **0xArena** is an open-source, next-generation Capture The Flag (CTF) and cybersecurity learning platform built for students, ethical hackers, and communities.
-> Designed for smooth challenge delivery, secure flag validation, real-time leaderboards, and a sleek hacker-themed interface — all under the **GNU GPL License**.
+An open-source platform for running Capture The Flag (CTF) competitions: challenges, teams, a leaderboard and an admin panel, for clubs, classrooms and hackathons.
 
----
+![0xArena logo](./0xarena-logo.png)
 
-![0xArena Banner](./banner.png)
+## Features
 
----
+**For players**
 
-## 🧠 Overview
+- Register, sign in, and create a team or join one with a code
+- Browse challenges by category and difficulty, download their files, and submit flags
+- Team leaderboard, team statistics and a personal profile
+- Announcements that arrive live
+- Works on phones
 
-**0xArena** is an end-to-end platform that powers cybersecurity competitions, training labs, and community challenges.
+**For organisers**
 
-Built with a modular architecture, 0xArena offers:
+- Create, edit, release, hide and delete challenges, one at a time or in bulk
+- Event timer with a start, an end and an optional score freeze
+- Ban teams for a while or for good, and give point penalties
+- Score timeline of the top teams
+- Post announcements to everyone
 
-* Role-based authentication
-* Dynamic scoring
-* Real-time leaderboards
-* Multi-category challenges
-* Team collaboration
-* Dockerized deployment
+**Fair play**
 
-Perfect for universities, hackathons, student clubs, training centers, and cybersecurity communities.
+- Flags are stored as salted hashes and checked only on the server
+- After 5 wrong flags on one challenge within a minute, the team waits 60 seconds
+- Before an event starts, players can't see any challenges, not even their names
+- During a freeze, new scores are hidden everywhere, except from admins and the team itself
 
----
+## Quick start with Docker
 
-## 🧩 Core Features
-
-### 🔐 **User Authentication & Access Control**
-
-* JWT-based login / registration
-* Role-based permissions (Admin / Player)
-
-### 🧠 **Challenge Management**
-
-* Add, update, delete CTF challenges
-* Category & difficulty tagging
-* Web, Forensics, Crypto, Pwn, OSINT, Misc
-
-### 🚩 **Secure Flag Validation Engine**
-
-* Backend-only validation
-* Anti-bruteforce protection
-* Dynamic or static scoring options
-
-### 🏆 **Leaderboard System**
-
-* Real-time ranking
-* Individual + Team-based scores
-
-### 👥 **Team Collaboration**
-
-* Create or join teams
-* Team dashboard & statistics
-
-### 🛡️ **Protected Routes via Middleware**
-
-* Dashboard & challenge pages require auth
-
-### 🐳 **Docker & Docker Compose Support**
-
-* One-command setup
-* Automatic PostgreSQL + Prisma migration
-* Frontend + Backend + DB fully containerized
-
----
-
-## 🏗️ Tech Stack
-
-| Layer                | Technology                          |
-| -------------------- | ----------------------------------- |
-| **Frontend**         | Next.js + Tailwind CSS + TypeScript |
-| **Backend**          | Node.js (API Routes / Express)      |
-| **Authentication**   | JWT + Secure Middleware             |
-| **Database**         | PostgreSQL                          |
-| **ORM**              | Prisma                              |
-| **Containerization** | Docker + Docker Compose             |
-| **Deployment**       | Vercel / Render / Railway / Local   |
-
----
-
-## 📁 Project Structure
-
-```
-0xArena/
-│
-├── frontend/                   # Next.js + Tailwind UI
-│   ├── components/             # UI components
-│   ├── app/                    # Routes and views
-│   ├── middleware.ts           # Auth guard
-│   └── ...
-│
-├── backend/                    # Node.js / API logic
-│   ├── prisma/                 # Prisma schema & migrations
-│   ├── src/
-│   │   ├── routes/             # Auth, Challenge, Flag
-│   │   ├── middleware/         # Auth checks
-│   │   └── utils/              # Helpers
-│   └── ...
-│
-├── docker-compose.yml          # Full Docker stack
-├── .env.example                # Environment variables
-├── package.json
-└── README.md
-```
-
----
-
-# ⚙️ Setup Instructions
-
-## 🧩 1. Clone the Repository
+You need Git and Docker with Compose.
 
 ```bash
 git clone https://github.com/Hafiz-shamnad/0xArena.git
-cd 0xArena
+cd 0xArena/Project-X-Web-ctf
+cp .env.example .env
 ```
 
----
+Fill in `.env`:
 
-# 🐳 **Docker Setup (Recommended)**
+| Setting | What it is |
+| --- | --- |
+| `POSTGRES_PASSWORD` | Database password, letters and numbers only |
+| `JWT_SECRET` | Signs logins |
+| `FLAG_SALT` | Mixed into flag hashes. Never change it once challenges exist, or their flags stop working |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The first admin. The password needs at least 12 characters, and there is no default |
+| `FRONTEND_URL` | Address players open in the browser |
+| `NEXT_PUBLIC_API_URL` | Address of the API, ending in `/api`. Changing it needs a rebuild |
 
-> This method runs the entire platform in containers:
-> **Frontend + Backend + PostgreSQL + Prisma Migrations**
-
-### ▶️ Start Everything
+Make the password and secrets with `openssl rand -hex 32`. Then start it:
 
 ```bash
-docker-compose up --build
+docker compose up -d --build
 ```
 
-### 🛑 Stop Everything
+- Site: <http://localhost:3000>
+- API check: <http://localhost:4000/api/health>
+
+Sign in as the admin to open the admin panel. Stop everything with `docker compose down`; your data stays.
+
+## Running an event
+
+1. In **Admin → Create challenge**, add your challenges.
+2. In **Admin → Event timer**, set the start, the end and, if you like, a freeze time.
+3. In **Admin → Manage challenges**, release the challenges. They stay secret until the start.
+
+At the start, challenges appear without a refresh. At the end, flags close and the final scores show. With no event set, the arena is always open.
+
+Good to know:
+
+- Solves made before the event count on the leaderboard, so clear test solves first.
+- The server accepts 200 requests a minute from one network address. Many players behind one Wi-Fi share that limit; it is set in `backend/server.js`.
+
+## Putting it online
+
+- Serve the site and the API from **one hostname over HTTPS**. A reverse proxy sends `/api`, `/ws` and `/uploads` to port 4000 and everything else to port 3000. Block ports 3000 and 4000 from the internet.
+- Set `FRONTEND_URL=https://ctf.example.com` and `NEXT_PUBLIC_API_URL=https://ctf.example.com/api`, then rebuild.
+- **Upgrading from an older version:** an admin still using the old default password gets `ADMIN_PASSWORD` on the next start. An existing database volume keeps its old password, so change that inside Postgres first.
+
+### Challenge environments
+
+A challenge can name a Docker image, and each player then starts their own copy for 45 minutes. This is **off by default**: the backend needs access to `/var/run/docker.sock`, which gives it full control of the host. Turn it on only on a machine set aside for this. Two sample images are in `backend/challenges/`.
+
+## Development
+
+From the repository root, this starts the site, the API and a database, and reloads as you edit:
 
 ```bash
-docker-compose down
+docker compose -f compose.dev.yml up
 ```
 
-After build completes, access:
+- Site: <http://localhost:3000>
+- API: <http://localhost:8000/api>
+- Admin login: see `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `compose.dev.yml`. They are for local use only.
 
-👉 **Frontend:** [http://localhost:3000](http://localhost:3000)
-👉 **Backend API:** [http://localhost:8000](http://localhost:8000)
+### Without Docker
 
----
+You need Node.js 20.9 or newer and PostgreSQL.
 
-# 🧩 Manual Setup (Without Docker)
-
-## 🔧 2. Install Dependencies
+**Backend:** create `Project-X-Web-ctf/backend/.env`:
 
 ```bash
-npm install
-# or
-yarn install
+DATABASE_URL="postgresql://user:password@localhost:5432/projectx"
+DIRECT_URL="postgresql://user:password@localhost:5432/projectx"
+JWT_SECRET="a-long-random-string"
+JWT_EXPIRES_IN="7d"
+FLAG_SALT="another-long-random-string"
+ADMIN_PASSWORD="at-least-12-characters"
+FRONTEND_URL="http://localhost:3000"
 ```
 
-## ⚙️ 3. Configure Environment Variables
-
-Duplicate `.env.example` → `.env` and fill in:
+Then, in `Project-X-Web-ctf/backend`:
 
 ```bash
-DATABASE_URL="postgresql://username:password@localhost:5432/projectx"
-JWT_SECRET="your_super_secret_key"
-```
-
-## 🗄️ 4. Database Initialization
-
-```bash
-npx prisma migrate dev --name init
-```
-
-## 🚀 5. Run the Development Server
-
-```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy
+npm run seed
 npm run dev
 ```
 
----
+**Frontend:** create `Project-X-Web-ctf/frontend/.env.local`:
 
-# 🔐 Example Middleware (Auth Guard)
-
-```ts
-// middleware.ts
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-
-export function middleware(req: NextRequest) {
-  const token = req.cookies.get('token')?.value;
-  const { pathname } = req.nextUrl;
-
-  const isProtected = pathname.startsWith('/dashboard') || pathname.startsWith('/ctf');
-  const isAuthPage = ['/login', '/register', '/'].includes(pathname);
-
-  if (isProtected && !token) {
-    return NextResponse.redirect(new URL('/login', req.url));
-  }
-
-  if (isAuthPage && token) {
-    return NextResponse.redirect(new URL('/dashboard', req.url));
-  }
-
-  return NextResponse.next();
-}
+```bash
+NEXT_PUBLIC_API_URL="http://localhost:4000/api"
 ```
 
----
+Then, in `Project-X-Web-ctf/frontend`:
 
-# 🧩 API Endpoints
+```bash
+npm ci
+npm run dev
+```
 
-| Method | Endpoint             | Description              |
-| ------ | -------------------- | ------------------------ |
-| `POST` | `/api/auth/register` | Register user            |
-| `POST` | `/api/auth/login`    | Login & token generation |
-| `GET`  | `/api/challenges`    | Fetch all challenges     |
-| `POST` | `/api/flag/submit`   | Validate challenge flag  |
-| `GET`  | `/api/leaderboard`   | Real-time leaderboard    |
+## Built with
 
----
+| Part | Technology |
+| --- | --- |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Node.js, Express 5, WebSockets |
+| Database | PostgreSQL 16 with Prisma 6 |
+| Sign-in | JWT in an HTTP-only cookie, bcrypt password hashes |
 
-# 🧠 Future Enhancements
+## Project structure
 
-* 🤖 AI-powered challenge recommendations
-* 🌍 Multi-language UI support
-* 🔔 Real-time notifications & chat
-* 📊 Admin analytics dashboard
-* 🧑‍💻 Integrated code sandbox
-* 🧵 Support for event-mode CTFs (Jeopardy/Attack-Defense)
+```
+0xArena/
+├── compose.dev.yml            Development stack
+└── Project-X-Web-ctf/
+    ├── docker-compose.yml     Production stack
+    ├── .env.example           Settings to copy to .env
+    ├── backend/
+    │   ├── server.js          Starts the API
+    │   ├── prisma/            Database schema, migrations and first admin
+    │   ├── challenges/        Sample challenge images
+    │   └── src/               Routes, controllers, services, WebSocket
+    └── frontend/
+        ├── proxy.ts           Keeps non-admins out of /admin
+        └── app/               Pages, components and hooks
+```
 
----
+## API
 
-# 🧾 License
+All paths start with `/api`. Sign-in sets a cookie that the other calls need, except those marked public.
 
-**0xArena is open-source under the GNU General Public License (GPL).**
+| Method | Path | What it does |
+| --- | --- | --- |
+| `POST` | `/auth/register` | Create an account (public) |
+| `POST` | `/auth/login` | Sign in (public) |
+| `POST` | `/auth/logout` | Sign out (public) |
+| `GET` | `/auth/me` | The signed-in player |
+| `GET` | `/event` | Event times and status (public) |
+| `GET` | `/challenges` | Released challenges (public) |
+| `GET` | `/challenges/:id` | One challenge |
+| `POST` | `/flag/submit` | Submit `{ challengeId, flag }` |
+| `GET` | `/leaderboard` | Player ranking (public) |
+| `GET` | `/leaderboard/teams` | Team ranking (public) |
+| `GET` | `/team/me` | Your team |
+| `POST` | `/team/create` | Create a team with `{ name }` |
+| `POST` | `/team/join` | Join a team with `{ joinCode }` |
+| `GET`, `PUT` | `/profile/me` | Read or change your profile |
+| `GET` | `/announcement` | Announcements |
 
-✔️ Free to use
-✔️ Free to modify
-✔️ Free to distribute
-✔️ Must remain open-source
+These need an admin account:
 
-For full legal text, see: **LICENSE** file.
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/admin/challenges` | All challenges, hidden ones too |
+| `POST` | `/admin/challenge` | Create a challenge |
+| `PUT`, `DELETE` | `/admin/challenge/:id` | Edit or delete a challenge |
+| `PATCH` | `/admin/challenge/:id/toggle` | Release or hide a challenge |
+| `PUT`, `DELETE` | `/admin/event` | Set or remove the event |
+| `POST` | `/announcement` | Post an announcement with `{ title, message }` |
+| `GET` | `/admin/teams` | All teams |
+| `POST` | `/admin/team/:id/ban`, `/unban`, `/penalty` | Act on a team |
 
----
+## Ideas for later
 
-# 💬 Contact
+- First-solver badge and hints
+- Team size limit, leaving a team and removing members
+- Submission log for admins
+- Password change and reset
 
-**Author:** Hafiz Shamnad
-**LinkedIn:** [https://linkedin.com/in/hafiz-shamnad](https://linkedin.com/in/hafiz-shamnad)
+## License
 
----
+GNU General Public License v3. See [LICENSE](./LICENSE).
 
-> 🧠 **"Hack. Learn. Grow. — 0xArena empowers the next generation of cybersecurity talent."**
+## Contact
 
+Hafiz Shamnad, [linkedin.com/in/hafiz-shamnad](https://linkedin.com/in/hafiz-shamnad)

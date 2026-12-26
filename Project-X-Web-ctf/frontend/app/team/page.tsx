@@ -1,17 +1,8 @@
 "use client";
 
+import { NameMark, Loader } from "../components/Mark";
 import { useEffect, useState, useCallback } from "react";
-import {
-  Users,
-  Copy,
-  RefreshCw,
-  Trophy,
-  Plus,
-  LogIn,
-  Check,
-  Sparkles,
-  Shield,
-} from "lucide-react";
+import { RefreshCw, Trophy, Plus, LogIn, Check } from "lucide-react";
 import { apiFetch } from "@/app/lib/api";
 import TeamInsights from "../components/TeamInsights";
 import type { Member } from "../components/TeamInsights";
@@ -86,19 +77,19 @@ export default function TeamPage() {
     try {
       const res = await apiFetch("/team/create", {
         method: "POST",
-        body: JSON.stringify({ name: teamName }),
+        json: { name: teamName },
       });
 
       if (res.error) setError(res.error);
       else {
+        setTeamName("");
         showSuccess("Team created.");
         fetchMyTeam();
       }
-    } catch {
-      setError("Server error.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error.");
     } finally {
       setSaving(false);
-      setTeamName("");
     }
   }, [teamName, fetchMyTeam, showSuccess]);
 
@@ -114,19 +105,19 @@ export default function TeamPage() {
     try {
       const res = await apiFetch("/team/join", {
         method: "POST",
-        body: JSON.stringify({ joinCode }),
+        json: { joinCode },
       });
 
       if (res.error) setError(res.error);
       else {
+        setJoinCode("");
         showSuccess("Joined team.");
         fetchMyTeam();
       }
-    } catch {
-      setError("Server error.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error.");
     } finally {
       setSaving(false);
-      setJoinCode("");
     }
   }, [joinCode, fetchMyTeam, showSuccess]);
 
@@ -152,9 +143,8 @@ export default function TeamPage() {
    * --------------------------------------------- */
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a0f1f] text-blue-300">
-        <RefreshCw className="animate-spin w-8 h-8" />
-        <span className="ml-3">Loading team...</span>
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader label="Loading team" />
       </div>
     );
   }
@@ -163,11 +153,11 @@ export default function TeamPage() {
    * MAIN RENDER
    * --------------------------------------------- */
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0a0f1f] to-[#0d1b2a] text-blue-200 p-6">
+    <div className="min-h-screen text-ink p-6">
       <div className="max-w-5xl mx-auto">
         {/* SUCCESS */}
         {success && (
-          <div className="mb-5 bg-blue-900/30 border border-blue-400/40 p-3 rounded-lg flex items-center gap-2 text-blue-200">
+          <div role="status" className="note-ok mb-5 p-3 flex items-center gap-2">
             <Check className="w-5 h-5" />
             {success}
           </div>
@@ -175,7 +165,7 @@ export default function TeamPage() {
 
         {/* ERROR */}
         {error && (
-          <div className="mb-5 bg-red-900/30 border border-red-400/40 p-3 rounded-lg text-red-300">
+          <div role="alert" className="note-alert mb-5 p-3">
             {error}
           </div>
         )}
@@ -184,41 +174,33 @@ export default function TeamPage() {
         {team ? (
           <>
             {/* TEAM CARD */}
-            <div className="p-6 rounded-2xl bg-[#0b1428]/70 backdrop-blur-xl border border-blue-500/20 shadow-xl shadow-blue-900/40 mb-10">
+            <div className="panel p-6 mb-10">
               {/* Header */}
-              <div className="flex justify-between items-center mb-4">
-                <h1 className="text-3xl font-bold text-blue-200 flex items-center gap-2">
-                  <Shield className="w-7 h-7 text-blue-400" />
+              <div className="flex justify-between items-center gap-4 mb-4">
+                <h1 className="display text-3xl flex items-center gap-4 min-w-0">
+                  <NameMark name={team.name} className="w-12 h-12" />
                   {team.name}
                 </h1>
 
-                <button
-                  onClick={fetchMyTeam}
-                  className="p-2 border border-blue-500/30 rounded-lg hover:bg-blue-900/30 transition"
-                >
-                  <RefreshCw className="w-5 h-5 text-blue-300" />
+                <button onClick={fetchMyTeam} aria-label="Refresh team" className="btn btn-quiet p-2">
+                  <RefreshCw className="w-5 h-5" />
                 </button>
               </div>
 
               {/* Points */}
               <div className="flex items-center gap-2 mb-4">
-                <Trophy className="w-6 h-6 text-yellow-400" />
-                <p className="text-lg font-semibold text-blue-300">
-                  {team.totalPoints} pts
-                </p>
+                <Trophy className="w-6 h-6 text-gold" />
+                <p className="num text-lg font-semibold">{team.totalPoints} pts</p>
               </div>
 
               {/* Join Code */}
               {team.joinCode && (
-                <div className="flex items-center gap-2 mt-2">
-                  <Sparkles className="w-5 h-5 text-blue-300" />
-                  <code className="px-3 py-1 rounded bg-black/40 border border-blue-500/20 font-mono">
+                <div className="flex items-center gap-3 mt-2">
+                  <span className="text-muted text-sm">Join code</span>
+                  <code className="px-3 py-1 rounded-lg bg-page border border-line font-mono font-semibold">
                     {team.joinCode}
                   </code>
-                  <button
-                    onClick={copyJoin}
-                    className="px-3 py-1 border border-blue-500/30 rounded hover:bg-blue-900/30 transition"
-                  >
+                  <button onClick={copyJoin} className="btn btn-quiet px-3 py-1">
                     {copied ? "Copied" : "Copy"}
                   </button>
                 </div>
@@ -233,52 +215,52 @@ export default function TeamPage() {
            * NO TEAM — JOIN OR CREATE
            * --------------------------------------------- */
           <div className="text-center mt-20 space-y-10">
-            <h2 className="text-3xl font-bold text-blue-200">
-              Join or Create a Team
-            </h2>
+            <h2 className="display text-3xl">Join or create a team</h2>
 
             <div className="grid sm:grid-cols-2 gap-8">
               {/* Create Team */}
-              <div className="p-6 rounded-xl bg-[#0b1428]/70 border border-blue-500/20 backdrop-blur-xl shadow shadow-blue-900/30">
-                <h3 className="font-bold text-xl mb-3 flex items-center gap-2 text-blue-300">
-                  <Plus className="w-5 h-5" /> Create Team
+              <div className="panel p-6">
+                <h3 className="font-bold text-xl mb-3 flex items-center gap-2">
+                  <Plus className="w-5 h-5 text-faint" /> Create team
                 </h3>
 
                 <input
+                  aria-label="Team name"
                   placeholder="Team name"
                   value={teamName}
                   onChange={(e) => setTeamName(e.target.value)}
-                  className="w-full p-3 mb-3 rounded bg-[#0a0f1f] border border-blue-500/20 text-blue-200 outline-none focus:border-blue-400"
+                  className="field w-full p-3 mb-3"
                 />
 
                 <button
                   disabled={!teamName.trim() || saving}
                   onClick={createTeam}
-                  className="w-full py-3 rounded-lg font-semibold bg-blue-500 text-black hover:bg-blue-400 disabled:opacity-50 transition"
+                  className="btn btn-primary w-full py-3"
                 >
-                  {saving ? "Creating..." : "Create"}
+                  {saving ? "Creating…" : "Create team"}
                 </button>
               </div>
 
               {/* Join Team */}
-              <div className="p-6 rounded-xl bg-[#0b1428]/70 border border-blue-500/20 backdrop-blur-xl shadow shadow-blue-900/30">
-                <h3 className="font-bold text-xl mb-3 flex items-left gap-2 text-blue-300">
-                  <LogIn className="w-5 h-5" /> Join Team
+              <div className="panel p-6">
+                <h3 className="font-bold text-xl mb-3 flex items-center gap-2">
+                  <LogIn className="w-5 h-5 text-faint" /> Join team
                 </h3>
 
                 <input
+                  aria-label="Join code"
                   placeholder="Join code"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value)}
-                  className="w-full p-3 mb-3 rounded bg-[#0a0f1f] border border-blue-500/20 text-blue-200 outline-none focus:border-blue-400"
+                  className="field w-full p-3 mb-3 font-mono"
                 />
 
                 <button
                   disabled={!joinCode.trim() || saving}
                   onClick={joinTeam}
-                  className="w-full py-3 rounded-lg font-semibold bg-blue-500 text-black hover:bg-blue-400 disabled:opacity-50 transition"
+                  className="btn btn-primary w-full py-3"
                 >
-                  {saving ? "Joining..." : "Join"}
+                  {saving ? "Joining…" : "Join team"}
                 </button>
               </div>
             </div>

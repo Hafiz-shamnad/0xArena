@@ -1,8 +1,9 @@
 'use client';
 
+import { Emblem, Wordmark } from "../components/Brand";
 import React, { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, User, Shield, AlertCircle } from 'lucide-react';
+import { Lock, User, AlertCircle } from "lucide-react";
 
 async function apiFetch(endpoint: string, options?: any) {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
@@ -72,85 +73,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 text-blue-200 p-4 relative overflow-hidden">
-
-      {/* Background Effects */}
-      <div className="fixed inset-0 z-0">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-        <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
-      </div>
-
-      {/* Grid Overlay */}
-      <div className="fixed inset-0 bg-[linear-gradient(rgba(59,130,246,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.03)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none"></div>
-
+    <div className="min-h-screen flex items-center justify-center text-ink p-4">
       {/* Login Card */}
-      <div className="relative z-10 w-full max-w-md">
-        <div className="relative backdrop-blur-xl bg-slate-900/60 border border-blue-500/30 rounded-3xl shadow-[0_8px_32px_rgba(59,130,246,0.2)] overflow-hidden">
-          
+      <div className="w-full max-w-md">
+        <div className="panel overflow-hidden">
           {/* Header */}
-          <div className="relative h-32 bg-gradient-to-r from-blue-500/20 via-cyan-500/20 to-purple-500/20 border-b border-blue-500/30">
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
+          <div className="relative h-32 lit-head border-b border-line">
+            <Wordmark className="h-8 absolute top-5 left-1/2 -translate-x-1/2" />
 
             <div className="absolute -bottom-10 left-1/2 -translate-x-1/2">
-              <div className="relative p-4 rounded-2xl bg-gradient-to-br from-blue-500/80 to-cyan-500/80 border-2 border-blue-400/50 shadow-lg">
-                <Shield className="w-12 h-12 text-white" />
+              <div className="p-2.5 rounded-[22px] bg-panel border border-line">
+                <Emblem className="h-20 max-w-none" />
               </div>
             </div>
           </div>
 
           {/* Body */}
           <div className="p-8 pt-16">
-            <h1 className="text-4xl text-center font-black bg-gradient-to-r from-blue-300 via-cyan-300 to-purple-300 bg-clip-text text-transparent mb-2">
-              Welcome Back
-            </h1>
-            <p className="text-center text-slate-400 mb-8">Sign in to continue your journey</p>
+            <h1 className="display text-4xl text-center mb-2">Welcome back</h1>
+            <p className="text-center text-muted mb-8">Sign in to continue your journey</p>
 
             {/* USERNAME */}
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                  <User className="w-4 h-4" /> Username
+                <label htmlFor="username" className="text-sm font-semibold text-muted flex items-center gap-2 mb-1.5">
+                  Username
                 </label>
                 <div className="relative">
                   <input
+                    id="username"
                     name="username"
+                    autoComplete="username"
                     value={form.username}
                     onChange={handleChange}
                     onKeyPress={handleKeyPress}
                     placeholder="Enter your username"
-                    className="w-full p-4 pl-12 rounded-xl bg-slate-800/50 border border-blue-500/30 text-slate-200"
+                    className="field w-full p-4 pl-12"
                   />
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-500/50" />
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-faint" />
                 </div>
               </div>
 
               {/* PASSWORD */}
               <div>
-                <label className="text-sm font-semibold text-slate-300 flex items-center gap-2">
-                  <Lock className="w-4 h-4" /> Password
+                <label htmlFor="password" className="text-sm font-semibold text-muted flex items-center gap-2 mb-1.5">
+                  Password
                 </label>
                 <div className="relative">
                   <input
+                    id="password"
                     name="password"
                     type="password"
+                    autoComplete="current-password"
                     value={form.password}
                     onChange={handleChange}
                     onKeyPress={handleKeyPress}
                     placeholder="Enter your password"
-                    className="w-full p-4 pl-12 rounded-xl bg-slate-800/50 border border-blue-500/30 text-slate-200"
+                    className="field w-full p-4 pl-12"
                   />
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-blue-500/50" />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-faint" />
                 </div>
               </div>
 
               {/* ERROR */}
               {status.error && (
-                <div className="flex items-start gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/30 backdrop-blur-sm">
-                  <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div role="alert" className="note-alert flex items-start gap-3 p-4">
+                  <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-semibold text-red-300">Login Failed</p>
-                    <p className="text-sm text-red-400/80 mt-0.5">{status.error}</p>
+                    <p className="text-sm font-semibold">Login failed</p>
+                    <p className="text-sm text-ink mt-0.5">{status.error}</p>
                   </div>
                 </div>
               )}
@@ -159,25 +150,21 @@ export default function LoginPage() {
               <button
                 onClick={handleLogin}
                 disabled={status.loading}
-                className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-300 ${
-                  status.loading
-                    ? 'bg-slate-700 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-blue-500 to-cyan-500 hover:scale-105 shadow-md'
-                }`}
+                className="btn btn-primary w-full py-4 text-lg"
               >
-                {status.loading ? 'Logging in…' : 'Sign In'}
+                {status.loading ? 'Signing in…' : 'Sign in'}
               </button>
             </div>
 
             {/* REGISTER LINK */}
-            <p className="mt-8 text-center text-sm text-slate-400">
+            <p className="mt-8 text-center text-sm text-muted">
               Don't have an account?{' '}
-              <a href="/register" className="text-blue-400 hover:text-blue-300">Register now →</a>
+              <a href="/register" className="font-semibold text-sea underline underline-offset-4 hover:text-ink">Register now</a>
             </p>
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-slate-500 flex justify-center gap-2">
+        <p className="mt-6 text-center text-xs text-faint flex justify-center gap-2">
           <Lock className="w-3 h-3" /> Your connection is secure and encrypted
         </p>
       </div>

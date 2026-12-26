@@ -3,12 +3,13 @@
 export function getDifficultyColor(difficulty: string): string {
   switch (difficulty) {
     case "Easy":
-      return "text-green-400";
+      return "text-ok";
     case "Medium":
-      return "text-yellow-400";
+      return "text-gold";
     case "Hard":
-      return "text-red-400";
+    case "Insane":
+      return "text-alert";
     default:
-      return "text-gray-400";
+      return "text-muted";
   }
 }

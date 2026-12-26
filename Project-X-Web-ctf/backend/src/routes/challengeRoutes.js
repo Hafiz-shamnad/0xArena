@@ -26,7 +26,7 @@ const router = express.Router();
 /** Public released challenges */
 router.get("/public", getPublicChallenges);
 
-/** All challenges (metadata only) */
+/** Released challenges, as shown in the arena */
 router.get("/", getChallenges);
 
 /* ============================================================

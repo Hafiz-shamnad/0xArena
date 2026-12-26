@@ -1,22 +1,8 @@
 "use client";
 
+import { CategoryMark, NameMark, Loader } from "../components/Mark";
 import { useEffect, useState, useCallback } from "react";
-import {
-  User,
-  Flag,
-  Users,
-  Trophy,
-  MapPin,
-  RefreshCw,
-  Edit3,
-  Save,
-  X,
-  Award,
-  Calendar,
-  Target,
-  Sparkles,
-  CheckCircle2,
-} from "lucide-react";
+import { User, Flag, Users, Trophy, MapPin, Edit3, Save, X, Calendar, Target } from "lucide-react";
 
 interface Profile {
   id: number;
@@ -114,78 +100,50 @@ export default function ProfilePage() {
    * ---------------------------------------------------------------------- */
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950">
-        <div className="text-center space-y-4">
-          <div className="w-16 h-16 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mx-auto"></div>
-          <p className="text-blue-400 text-lg font-mono">Loading profile...</p>
-        </div>
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader label="Loading profile" />
       </div>
     );
   }
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 flex items-center justify-center">
-        <div className="text-center p-10 rounded-2xl bg-slate-900/50 border border-blue-500/30 backdrop-blur-sm">
-          <User className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-          <p className="text-blue-300 text-lg">
-            No profile found. Please log in.
-          </p>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="panel text-center p-10">
+          <User className="w-16 h-16 text-faint mx-auto mb-4" strokeWidth={1.25} />
+          <p className="text-ink text-lg">No profile found. Please log in.</p>
         </div>
       </div>
     );
   }
 
+  const hasAvatar = !!form.avatarUrl && form.avatarUrl !== "/default-avatar.png";
+
   /* ----------------------------------------------------------------------
    * MAIN UI
    * ---------------------------------------------------------------------- */
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 relative overflow-hidden">
-      {/* Background Effects */}
-      <div className="fixed inset-0 z-0">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl animate-pulse"></div>
-        <div
-          className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse"
-          style={{ animationDelay: "1s" }}
-        ></div>
-        <div
-          className="absolute top-1/2 left-1/2 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl animate-pulse"
-          style={{ animationDelay: "2s" }}
-        ></div>
-      </div>
-
-      <div className="relative z-10 p-6 max-w-5xl mx-auto">
+    <div className="min-h-screen text-ink">
+      <div className="p-6 max-w-5xl mx-auto">
         {/* Profile Card */}
-        <div className="backdrop-blur-md bg-slate-900/40 border border-blue-500/30 shadow-[0_8px_32px_rgba(59,130,246,0.2)] rounded-3xl overflow-hidden">
+        <div className="panel overflow-hidden">
           {/* Header Banner */}
-          <div className="relative h-32 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-cyan-500/20 border-b border-blue-500/30">
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.05)_1px,transparent_1px)] bg-[size:20px_20px]"></div>
-
+          <div className="relative h-32 lit-head border-b border-line">
             {/* Edit Button */}
             <div className="absolute top-6 right-6">
               {!editing ? (
-                <button
-                  onClick={() => setEditing(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/50 backdrop-blur-sm rounded-xl transition-all duration-300 text-blue-200 font-semibold"
-                >
+                <button onClick={() => setEditing(true)} className="btn btn-quiet px-4 py-2">
                   <Edit3 className="w-4 h-4" />
-                  Edit Profile
+                  Edit profile
                 </button>
               ) : (
                 <div className="flex gap-3">
-                  <button
-                    onClick={saveProfile}
-                    disabled={saving}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500/80 hover:bg-emerald-500 backdrop-blur-sm rounded-xl transition-all duration-300 text-white font-semibold disabled:opacity-50 shadow-lg"
-                  >
+                  <button onClick={saveProfile} disabled={saving} className="btn btn-primary px-4 py-2">
                     <Save className="w-4 h-4" />
-                    {saving ? "Saving..." : "Save"}
+                    {saving ? "Saving…" : "Save"}
                   </button>
 
-                  <button
-                    onClick={() => setEditing(false)}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-500/50 backdrop-blur-sm rounded-xl transition-all duration-300 text-red-300 font-semibold"
-                  >
+                  <button onClick={() => setEditing(false)} className="btn btn-quiet px-4 py-2">
                     <X className="w-4 h-4" />
                     Cancel
                   </button>
@@ -194,46 +152,42 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="p-8 -mt-16">
+          <div className="p-8 -mt-16 relative">
             {/* Avatar & Info Section */}
             <div className="flex flex-col md:flex-row gap-8 mb-8">
-              {/* Avatar */}
-              <div className="relative">
-                <div className="relative w-32 h-32 rounded-2xl overflow-hidden border-4 border-slate-900 shadow-[0_8px_32px_rgba(59,130,246,0.3)]">
+              {/* Avatar: the player's signal flag until they set a picture */}
+              <div className="w-32 h-32 flex-shrink-0 overflow-hidden rounded-[28%] ring-8 ring-panel bg-panel">
+                {hasAvatar ? (
                   <img
-                    src={form.avatarUrl || "/default-avatar.png"}
+                    src={form.avatarUrl}
                     alt={profile.username}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-blue-500/20 to-transparent"></div>
-                </div>
-                <div className="absolute -bottom-2 -right-2 p-2 rounded-xl bg-gradient-to-br from-blue-500/80 to-cyan-500/80 border border-blue-400/50 shadow-lg">
-                  <Trophy className="w-5 h-5 text-white" />
-                </div>
+                ) : (
+                  <NameMark name={profile.username} className="w-full h-full" />
+                )}
               </div>
 
               {/* User Info */}
-              <div className="flex-1">
+              <div className="flex-1 min-w-0 md:pt-20">
                 <div className="mb-4">
-                  <h1 className="text-4xl font-black bg-gradient-to-r from-blue-200 via-cyan-200 to-purple-200 bg-clip-text text-transparent mb-2">
-                    {profile.username}
-                  </h1>
+                  <h1 className="display text-4xl mb-2">{profile.username}</h1>
 
                   {/* Bio */}
                   {!editing ? (
-                    <p className="text-slate-300 text-base leading-relaxed">
-                      {profile.bio ||
-                        "✨ No bio added yet. Click Edit Profile to add one!"}
+                    <p className="text-muted text-base leading-relaxed max-w-[70ch]">
+                      {profile.bio || "No bio yet. Choose Edit profile to add one."}
                     </p>
                   ) : (
                     <textarea
                       rows={3}
+                      aria-label="Bio"
                       value={form.bio}
                       onChange={(e) =>
                         setForm({ ...form, bio: e.target.value })
                       }
-                      placeholder="Tell us about yourself..."
-                      className="w-full p-4 bg-slate-800/50 border border-blue-500/30 rounded-xl text-slate-200 placeholder:text-slate-500 focus:border-blue-500/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      placeholder="Tell us about yourself"
+                      className="field w-full p-4"
                     />
                   )}
                 </div>
@@ -243,49 +197,44 @@ export default function ProfilePage() {
                   {!editing ? (
                     <>
                       {profile.country && (
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30">
-                          <MapPin className="w-4 h-4 text-blue-400" />
-                          <span className="text-blue-200 text-sm font-medium">
-                            {profile.country}
-                          </span>
+                        <div className="tag px-3 py-2 text-sm">
+                          <MapPin className="w-4 h-4 text-faint" />
+                          {profile.country}
                         </div>
                       )}
 
                       {profile.team && (
-                        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-500/30">
-                          <Users className="w-4 h-4 text-purple-400" />
-                          <span className="text-purple-200 text-sm font-medium">
-                            {profile.team.name}
-                          </span>
+                        <div className="tag px-3 py-2 text-sm">
+                          <Users className="w-4 h-4 text-faint" />
+                          {profile.team.name}
                         </div>
                       )}
 
-                      <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-500/10 border border-slate-500/30">
-                        <Calendar className="w-4 h-4 text-slate-400" />
-                        <span className="text-slate-200 text-sm font-medium">
-                          Joined{" "}
-                          {new Date(profile.createdAt).toLocaleDateString()}
-                        </span>
+                      <div className="tag num px-3 py-2 text-sm">
+                        <Calendar className="w-4 h-4 text-faint" />
+                        Joined {new Date(profile.createdAt).toLocaleDateString()}
                       </div>
                     </>
                   ) : (
                     <div className="flex flex-col gap-3 w-full max-w-md">
                       <input
-                        placeholder="🌍 Country (e.g., United States)"
+                        aria-label="Country"
+                        placeholder="Country, e.g. India"
                         value={form.country}
                         onChange={(e) =>
                           setForm({ ...form, country: e.target.value })
                         }
-                        className="p-3 bg-slate-800/50 border border-blue-500/30 rounded-xl text-slate-200 placeholder:text-slate-500 focus:border-blue-500/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                        className="field p-3"
                       />
 
                       <input
-                        placeholder="🖼️ Avatar URL (https://...)"
+                        aria-label="Avatar URL"
+                        placeholder="Avatar URL (https://…)"
                         value={form.avatarUrl}
                         onChange={(e) =>
                           setForm({ ...form, avatarUrl: e.target.value })
                         }
-                        className="p-3 bg-slate-800/50 border border-blue-500/30 rounded-xl text-slate-200 placeholder:text-slate-500 focus:border-blue-500/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                        className="field p-3"
                       />
                     </div>
                   )}
@@ -295,17 +244,11 @@ export default function ProfilePage() {
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-              <ProfileStat
-                icon={Trophy}
-                value={profile.totalPoints}
-                label="Total Points"
-                color="yellow"
-              />
+              <ProfileStat icon={Trophy} value={profile.totalPoints} label="Total points" />
               <ProfileStat
                 icon={Flag}
                 value={profile.challengesSolved?.length || 0}
-                label="Challenges Solved"
-                color="green"
+                label="Challenges solved"
               />
               <ProfileStat
                 icon={Target}
@@ -314,21 +257,15 @@ export default function ProfilePage() {
                     Math.max(1, profile.totalPoints / 100)) *
                     100
                 )}%`}
-                label="Success Rate"
-                color="blue"
+                label="Success rate"
               />
             </div>
 
             {/* Solved Challenges */}
             <div>
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30">
-                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-                </div>
-                <h2 className="text-2xl font-bold text-blue-200">
-                  Solved Challenges
-                </h2>
-                <span className="ml-auto px-3 py-1 rounded-lg bg-blue-500/20 border border-blue-500/30 text-blue-300 text-sm font-mono">
+                <h2 className="display text-2xl">Solved challenges</h2>
+                <span className="ml-auto num text-muted text-sm">
                   {profile.challengesSolved.length} completed
                 </span>
               </div>
@@ -338,50 +275,30 @@ export default function ProfilePage() {
                   {profile.challengesSolved.map((c, idx) => (
                     <div
                       key={c.id ?? `${c.name}-${idx}`}
-                      className="group relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-800/40 via-slate-900/40 to-slate-800/40 border border-blue-500/20 p-5 backdrop-blur-sm hover:border-blue-500/40 hover:shadow-[0_4px_20px_rgba(59,130,246,0.15)] transition-all duration-300"
-                      style={{ animationDelay: `${idx * 30}ms` }}
+                      className="bg-page border border-line rounded-xl p-5 flex items-center justify-between gap-4"
                     >
-                      <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-cyan-500 via-blue-500 to-purple-500 opacity-50 group-hover:opacity-100 transition-opacity"></div>
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-4 flex-1">
-                          <div className="p-2 rounded-lg bg-blue-500/20 border border-blue-500/30">
-                            <Award className="w-5 h-5 text-blue-400" />
-                          </div>
+                      <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <CategoryMark name={c.category} className="w-10 h-10" />
 
-                          <div>
-                            <div className="text-blue-100 font-bold text-lg">
-                              {c.name}
-                            </div>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30 text-purple-300 text-xs font-medium">
-                                {c.category}
-                              </span>
-                            </div>
-                          </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-lg break-words">{c.name}</div>
+                          <div className="text-muted text-sm">{c.category}</div>
                         </div>
+                      </div>
 
-                        <div className="text-right">
-                          <div className="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500/30">
-                            <span className="text-emerald-300 font-black text-xl">
-                              {c.points}
-                            </span>
-                            <span className="text-emerald-400/70 text-sm ml-1">
-                              pts
-                            </span>
-                          </div>
-                        </div>
+                      <div className="text-right num whitespace-nowrap">
+                        <span className="font-bold text-xl">{c.points}</span>
+                        <span className="text-muted text-sm ml-1">pts</span>
                       </div>
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 rounded-xl bg-slate-800/30 border border-slate-700/50">
-                  <Sparkles className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-                  <p className="text-slate-400 text-lg">
-                    No challenges solved yet.
-                  </p>
-                  <p className="text-slate-500 text-sm mt-2">
-                    Start your hacking journey today! 🚀
+                <div className="text-center py-12 rounded-xl bg-page border border-line">
+                  <Flag className="w-16 h-16 text-faint mx-auto mb-4" strokeWidth={1.25} />
+                  <p className="text-ink text-lg">No challenges solved yet.</p>
+                  <p className="text-muted text-sm mt-2">
+                    Pick one in the CTF Arena to get started.
                   </p>
                 </div>
               )}
@@ -400,52 +317,16 @@ function ProfileStat({
   icon: Icon,
   value,
   label,
-  color = "blue",
 }: {
   icon: any;
   value: any;
   label: string;
-  color?: "blue" | "green" | "yellow";
 }) {
-  const colorSchemes = {
-    blue: {
-      bg: "from-blue-500/10 to-cyan-500/5",
-      border: "border-blue-500/30",
-      icon: "text-blue-400",
-      value: "text-blue-100",
-      label: "text-blue-300",
-    },
-    green: {
-      bg: "from-emerald-500/10 to-green-500/5",
-      border: "border-emerald-500/30",
-      icon: "text-emerald-400",
-      value: "text-emerald-100",
-      label: "text-emerald-300",
-    },
-    yellow: {
-      bg: "from-yellow-500/10 to-amber-500/5",
-      border: "border-yellow-500/30",
-      icon: "text-yellow-400",
-      value: "text-yellow-100",
-      label: "text-yellow-300",
-    },
-  };
-
-  const scheme = colorSchemes[color];
-
   return (
-    <div
-      className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${scheme.bg} border ${scheme.border} p-6 backdrop-blur-sm hover:shadow-lg transition-all duration-300 group`}
-    >
-      <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rounded-full blur-2xl group-hover:bg-white/10 transition-all duration-300"></div>
-
-      <div className="relative">
-        <Icon className={`w-8 h-8 ${scheme.icon} mb-3`} />
-        <div className={`text-3xl font-black ${scheme.value} mb-1`}>
-          {value}
-        </div>
-        <p className={`text-sm font-medium ${scheme.label}`}>{label}</p>
-      </div>
+    <div className="bg-page border border-line rounded-xl p-6">
+      <Icon className="w-8 h-8 text-faint mb-3" strokeWidth={1.5} />
+      <div className="display num text-3xl mb-1">{value}</div>
+      <p className="text-sm text-muted">{label}</p>
     </div>
   );
 }

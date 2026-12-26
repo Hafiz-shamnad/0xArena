@@ -5,6 +5,8 @@ export interface Challenge {
   difficulty: string;
   points: number;
   released: boolean;
+  description: string;
   filePath?: string | null;
+  imageName?: string | null;
   createdAt?: string;
 }

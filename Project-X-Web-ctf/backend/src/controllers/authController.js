@@ -23,14 +23,41 @@ function generateToken(user) {
 }
 
 /* ---------------------------------------------------------
+   Helpers: Session cookies
+   Browsers only clear a cookie when these options match the
+   ones it was set with, so set and clear must share them.
+--------------------------------------------------------- */
+const isProd = process.env.NODE_ENV === "production";
+
+const cookieOptions = {
+  secure: isProd,
+  sameSite: isProd ? "none" : "lax",
+  partitioned: isProd,
+  path: "/",
+};
+
+function setSessionCookies(res, token) {
+  const maxAge = 7 * 24 * 60 * 60 * 1000;
+  // API token, hidden from page scripts
+  res.cookie("token", token, { ...cookieOptions, httpOnly: true, maxAge });
+  // WebSocket token, read by the frontend
+  res.cookie("wsToken", token, { ...cookieOptions, httpOnly: false, maxAge });
+}
+
+function clearSessionCookies(res) {
+  for (const [name, httpOnly] of [["token", true], ["wsToken", false]]) {
+    res.clearCookie(name, { ...cookieOptions, httpOnly });
+    // Older versions set some cookies without "partitioned"
+    if (isProd) res.clearCookie(name, { ...cookieOptions, httpOnly, partitioned: false });
+  }
+}
+
+/* ---------------------------------------------------------
    REGISTER USER
 --------------------------------------------------------- */
 export async function register(req, res) {
   try {
-    console.log("📩 REGISTER:", req.body);
-
     const { username, password, email } = req.body || {};
-    const isProd = process.env.NODE_ENV === "production";
 
     if (!username || !password)
       return res.status(400).json({ error: "Username and password required" });
@@ -47,23 +74,7 @@ export async function register(req, res) {
 
     const token = generateToken(user);
 
-    // API token (secure, httpOnly)
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    // WS Token (readable by frontend)
-    res.cookie("wsToken", token, {
-      httpOnly: false,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setSessionCookies(res, token);
 
     return res.json({
       message: "Registration successful",
@@ -85,10 +96,7 @@ export async function register(req, res) {
 --------------------------------------------------------- */
 export async function login(req, res) {
   try {
-    console.log("🔐 LOGIN:", req.body);
-
     const { username, password } = req.body || {};
-    const isProd = process.env.NODE_ENV === "production";
 
     if (!username || !password)
       return res.status(400).json({ error: "Username and password required" });
@@ -113,25 +121,7 @@ export async function login(req, res) {
 
     const token = generateToken(user);
 
-    // API token (secure, httpOnly)
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      partitioned: isProd,
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
-
-    // WS Token (readable by frontend)
-    res.cookie("wsToken", token, {
-      httpOnly: false,
-      secure: isProd,
-      sameSite: isProd ? "none" : "lax",
-      partitioned: true,
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    });
+    setSessionCookies(res, token);
 
     return res.json({
       message: "Login successful",
@@ -152,21 +142,7 @@ export async function login(req, res) {
    LOGOUT (clears both cookies)
 --------------------------------------------------------- */
 export function logout(req, res) {
-  const isProd = process.env.NODE_ENV === "production";
-
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
-    path: "/",
-  });
-
-  res.clearCookie("wsToken", {
-    httpOnly: false,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
-    path: "/",
-  });
+  clearSessionCookies(res);
 
   return res.json({ message: "Logged out successfully" });
 }

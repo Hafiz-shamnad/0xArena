@@ -12,7 +12,9 @@ import {
   Legend,
 } from "recharts";
 
-import { Trophy, Flag, LineChart as ChartIcon } from "lucide-react";
+import { FreezeNote } from "../../components/EventTimer";
+import { useEvent } from "../../hooks/useEvent";
+import { NameMark, Loader } from "../../components/Mark";
 
 export const BACKEND_URL =
   process.env.NEXT_PUBLIC_API_URL;
@@ -41,6 +43,7 @@ interface TimelinePoint {
 export default function AdminLeaderboard() {
   const [leaderboard, setLeaderboard] = useState<TeamData[]>([]);
   const [loading, setLoading] = useState(true);
+  const eventState = useEvent();
 
   /* ---------------- FETCH LEADERBOARD ---------------- */
   const fetchLeaderboard = useCallback(async () => {
@@ -132,22 +135,22 @@ const timelineData = useMemo(() => {
 
   /* ---------------- COLORS ---------------- */
   const teamColors = [
-    "#3B82F6",
-    "#06B6D4",
-    "#8B5CF6",
-    "#EC4899",
-    "#F59E0B",
-    "#10B981",
-    "#6366F1",
-    "#14B8A6",
-    "#F97316",
-    "#A855F7",
+    "#ffb52e",
+    "#b266ff",
+    "#ff7f91",
+    "#63e2a6",
+    "#6cb8ff",
+    "#f6f3fb",
+    "#ff9d42",
+    "#4fb8c9",
+    "#f58ac2",
+    "#b3a078",
   ];
 
   if (loading)
     return (
-      <div className="text-blue-400 text-center py-10">
-        Loading admin leaderboard...
+      <div className="py-10">
+        <Loader label="Loading leaderboard" />
       </div>
     );
 
@@ -157,35 +160,37 @@ const timelineData = useMemo(() => {
   return (
     <div className="max-w-6xl mx-auto px-6 py-10">
       {/* ================= HEADER ================= */}
-      <h1 className="text-4xl font-black text-blue-300 flex items-center gap-3 mb-10">
-        Leaderboard — Detailed Analytics
+      <h1 className="display text-4xl mb-10">
+        Leaderboard analytics
       </h1>
 
+      <FreezeNote state={eventState} className="mb-10" />
+
       {/* ================= TOP 3 ================= */}
-      <div className="grid grid-cols-3 gap-6 mb-14 items-end">
+      <div className="grid grid-cols-3 gap-2 sm:gap-6 mb-14 items-end">
         <PodiumCard rank={2} data={top3[1]} />
         <PodiumCard rank={1} data={top3[0]} large />
         <PodiumCard rank={3} data={top3[2]} />
       </div>
 
       {/* ================= TIMELINE GRAPH ================= */}
-      <div className="bg-slate-950/70 border border-blue-500/30 rounded-3xl p-8 mb-10 shadow-xl">
-        <h3 className="text-2xl font-black text-blue-300 flex items-center gap-3 mb-6">
-          <ChartIcon className="text-cyan-400" /> Score Timeline (Detailed)
+      <div className="panel p-8 mb-10">
+        <h3 className="display text-2xl mb-6">
+          Score timeline
         </h3>
 
         <ResponsiveContainer width="100%" height={380}>
           <LineChart margin={{ top: 10, right: 30, left: -10, bottom: 10 }}>
             <CartesianGrid
-              stroke="#1e293b"
+              stroke="#2c243c"
               strokeDasharray="3 3"
-              opacity={0.3}
+              opacity={0.6}
             />
             <XAxis
               dataKey="time"
               type="number"
               domain={["auto", "auto"]}
-              stroke="#64748b"
+              stroke="#9086a3"
               tickFormatter={(t) =>
                 new Date(t).toLocaleTimeString([], {
                   hour: "2-digit",
@@ -193,7 +198,7 @@ const timelineData = useMemo(() => {
                 })
               }
             />
-            <YAxis stroke="#64748b" />
+            <YAxis stroke="#9086a3" />
             <Tooltip
               labelFormatter={(v) =>
                 new Date(v).toLocaleTimeString([], {
@@ -203,10 +208,10 @@ const timelineData = useMemo(() => {
               }
               formatter={(v) => [`${v} pts`, "Score"]}
               contentStyle={{
-                background: "#0f172a",
-                border: "1px solid #3b82f6",
-                borderRadius: "10px",
-                color: "#60a5fa",
+                background: "#1d172a",
+                border: "1px solid #2c243c",
+                borderRadius: "12px",
+                color: "#f6f3fb",
               }}
             />
             <Legend />
@@ -230,30 +235,30 @@ const timelineData = useMemo(() => {
       </div>
 
       {/* ================= FULL LEADERBOARD ================= */}
-      <div className="bg-slate-950/70 border border-blue-500/30 rounded-3xl shadow-xl overflow-hidden">
-        <div className="px-8 py-5 border-b border-blue-500/20 bg-blue-500/10">
-          <h3 className="text-2xl font-black text-blue-300 flex items-center gap-2">
-            <Trophy className="text-yellow-400" /> Full Leaderboard
+      <div className="panel overflow-hidden">
+        <div className="px-8 py-5 border-b border-line">
+          <h3 className="display text-2xl">
+            Full leaderboard
           </h3>
         </div>
 
         {rest.map((t, idx) => (
           <div
             key={t.id}
-            className="px-8 py-6 flex justify-between items-center border-b border-blue-500/10 hover:bg-blue-500/10 transition"
+            className="px-8 py-6 flex justify-between items-center border-b border-line/60 last:border-b-0 hover:bg-raised transition-colors"
           >
             <div className="flex items-center gap-4">
-              <span className="text-blue-400 font-bold text-xl">
+              <span className="num text-muted font-bold text-xl">
                 #{idx + 4}
               </span>
               <div>
-                <div className="text-slate-200 font-semibold">{t.teamName}</div>
-                <div className="text-slate-500 text-sm">{t.solved} solved</div>
+                <div className="text-ink font-semibold">{t.teamName}</div>
+                <div className="num text-muted text-sm">{t.solved} solved</div>
               </div>
             </div>
 
             <div className="text-right">
-              <div className="text-blue-300 font-bold">{t.score} pts</div>
+              <div className="num text-ink font-bold">{t.score} pts</div>
             </div>
           </div>
         ))}
@@ -263,6 +268,12 @@ const timelineData = useMemo(() => {
 }
 
 /* ---------------- PODIUM CARD ---------------- */
+const PODIUM: Record<number, string> = {
+  1: "lit-gold lit-lead",
+  2: "lit-silver",
+  3: "lit-bronze",
+};
+
 function PodiumCard({
   rank,
   data,
@@ -274,28 +285,17 @@ function PodiumCard({
 }) {
   if (!data) return <div />;
 
-  const height = large ? "h-64" : "h-48";
-
   return (
     <div
-      className={`flex flex-col items-center justify-end ${height} 
-      bg-slate-900/70 border border-blue-400/30 rounded-2xl p-6 shadow-xl`}
+      className={`num flex flex-col items-center justify-end text-center ${
+        large ? "h-64" : "h-48"
+      } lit ${PODIUM[rank]} px-1.5 py-3 sm:p-4 text-sm sm:text-base`}
     >
-      <Flag className="text-cyan-400 w-14 h-14 mb-3" />
-      <div
-        className={`font-extrabold mb-1 ${
-          rank === 1 ? "text-yellow-300 text-3xl" : "text-blue-300 text-2xl"
-        }`}
-      >
-        #{rank}
-      </div>
-
-      <div className="text-slate-200 font-semibold text-center">
-        {data.teamName}
-      </div>
-
-      <div className="text-blue-300 font-bold">{data.score} pts</div>
-      <div className="text-slate-500 text-sm">{data.solved} solved</div>
+      <NameMark name={data.teamName} className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 mb-2 sm:mb-3" />
+      <div className={`display tone mb-1 ${large ? "text-3xl" : "text-2xl"}`}>#{rank}</div>
+      <div className="shrink-0 max-w-full text-[11px] sm:text-base font-semibold leading-tight line-clamp-2 break-words">{data.teamName}</div>
+      <div className="font-bold whitespace-nowrap">{data.score} pts</div>
+      <div className="text-xs sm:text-sm text-muted whitespace-nowrap">{data.solved} solved</div>
     </div>
   );
 }

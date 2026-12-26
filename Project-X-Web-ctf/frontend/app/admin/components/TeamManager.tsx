@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { NameMark } from "../../components/Mark";
 import type { Team } from "../types/Team";
 
 interface Props {
@@ -54,31 +55,31 @@ export default function TeamManager({
   return (
     <section className="space-y-8">
       {/* Title */}
-      <h2 className="text-3xl font-black text-cyan-400 tracking-wide drop-shadow-md">
-        Team Management
+      <h2 className="display text-3xl">
+        Team management
       </h2>
 
       {/* Search Bar */}
       <div
-        className="flex items-center bg-slate-900/70 px-3 py-2 rounded-xl 
-                    border border-blue-500/40 w-full md:w-96 shadow-md shadow-blue-500/10"
+        className="field flex items-center px-3 py-2 w-full md:w-96"
       >
-        <Search className="w-4 h-4 text-blue-300 mr-2 opacity-80" />
+        <Search className="w-4 h-4 text-faint mr-2" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search teams..."
-          className="bg-transparent outline-none text-blue-200 w-full placeholder-blue-500/40"
+          aria-label="Search teams"
+          placeholder="Search teams"
+          className="bg-transparent outline-none text-ink w-full placeholder:text-faint"
         />
       </div>
 
       {/* Loading / Empty */}
       {loading && teams.length === 0 && (
-        <p className="text-blue-300/70 animate-pulse">Loading teams...</p>
+        <p className="text-muted">Loading teams…</p>
       )}
 
       {!loading && filteredTeams.length === 0 && (
-        <p className="text-blue-300/70">No teams matched your search.</p>
+        <p className="text-muted">No teams matched your search.</p>
       )}
 
       {/* Team Cards */}
@@ -86,12 +87,7 @@ export default function TeamManager({
         {filteredTeams.map((team) => (
           <div
             key={team.id}
-            className="
-            bg-gradient-to-br from-slate-900/70 to-slate-900/40 
-            border border-blue-600/30 rounded-xl p-5 
-            shadow-lg shadow-blue-500/10 hover:border-blue-500/50 
-            transition-all duration-200
-          "
+            className="panel p-5"
           >
             {/* Header */}
             <div
@@ -99,16 +95,17 @@ export default function TeamManager({
               onClick={() => toggleTeamExpand(team.id)}
             >
               <div>
-                <h3 className="text-white font-bold text-lg flex items-center gap-2">
+                <h3 className="font-bold text-lg flex items-center gap-3">
+                  <NameMark name={team.name} className="w-7 h-7" />
                   {team.name}
                 </h3>
 
-                <p className="text-sm text-slate-400 mt-1">
-                  <span className="text-cyan-400 font-semibold">
+                <p className="num text-sm text-muted mt-1">
+                  <span className="text-ink font-semibold">
                     {team.totalScore ?? 0}
                   </span>{" "}
-                  points •{" "}
-                  <span className="text-yellow-400">
+                  points,{" "}
+                  <span className="text-ink font-semibold">
                     {team.solvedCount ?? 0}
                   </span>{" "}
                   solves
@@ -116,31 +113,30 @@ export default function TeamManager({
               </div>
 
               {expandedTeamId === team.id ? (
-                <ChevronUp className="w-6 h-6 text-cyan-400" />
+                <ChevronUp className="w-6 h-6 text-ink" />
               ) : (
-                <ChevronDown className="w-6 h-6 text-slate-400" />
+                <ChevronDown className="w-6 h-6 text-faint" />
               )}
             </div>
 
             {/* Expanded Section */}
             {expandedTeamId === team.id && (
-              <div className="mt-4 pt-4 border-t border-slate-800 space-y-4 animate-fadeIn">
+              <div className="mt-4 pt-4 border-t border-line space-y-4">
                 {/* Members */}
                 <div>
-                  <p className="text-sm text-slate-400 mb-2">Members:</p>
+                  <p className="text-sm text-muted mb-2">Members</p>
                   <div className="flex flex-wrap gap-2">
                     {team.members?.length ? (
                       team.members.map((m) => (
                         <span
                           key={m.id}
-                          className="px-3 py-1 bg-slate-800/70 text-blue-200 
-                                   rounded-lg border border-blue-700/40 text-sm"
+                          className="tag px-3 py-1 text-sm"
                         >
                           {m.username}
                         </span>
                       ))
                     ) : (
-                      <span className="text-slate-500 text-sm">
+                      <span className="text-faint text-sm">
                         No members assigned
                       </span>
                     )}
@@ -159,14 +155,9 @@ export default function TeamManager({
                         (value) => onTemporaryBan(team.id, Number(value) || 0)
                       )
                     }
-                    className="
-                    px-4 py-2 rounded-lg font-medium
-                    bg-red-700/20 text-red-300 border border-red-600/40 
-                    hover:bg-red-700/30 hover:border-red-500/60 
-                    transition shadow-red-600/20 shadow-sm
-                  "
+                    className="btn btn-alert px-4 py-2"
                   >
-                    Temporary Ban
+                    Temporary ban
                   </button>
 
                   {/* PERMANENT BAN (danger strong) */}
@@ -179,18 +170,9 @@ export default function TeamManager({
                         "danger"
                       )
                     }
-                    className="
-    px-4 py-2 rounded-lg font-semibold
-    bg-gradient-to-br from-red-800/40 to-red-900/60
-    text-red-300 border border-red-700/60
-    hover:from-red-700/50 hover:to-red-900/70
-    hover:text-red-200
-    shadow shadow-red-900/30 hover:shadow-red-700/40
-    transition-all duration-200
-    ring-0 hover:ring-2 hover:ring-red-600/40
-  "
+                    className="btn btn-alert-fill px-4 py-2"
                   >
-                    Permanent Ban
+                    Permanent ban
                   </button>
 
                   {/* UNBAN (success) */}
@@ -202,12 +184,7 @@ export default function TeamManager({
                         () => onUnban(team.id)
                       )
                     }
-                    className="
-                    px-4 py-2 rounded-lg font-medium
-                    bg-emerald-700/20 text-emerald-300 border border-emerald-600/40 
-                    hover:bg-emerald-700/30 hover:border-emerald-500/60 
-                    transition shadow-emerald-500/20 shadow-sm
-                  "
+                    className="btn btn-quiet px-4 py-2"
                   >
                     Unban
                   </button>
@@ -222,12 +199,7 @@ export default function TeamManager({
                         (value) => onPenalty(team.id, Number(value) || 0)
                       )
                     }
-                    className="
-                    px-4 py-2 rounded-lg font-medium
-                    bg-yellow-700/20 text-yellow-300 border border-yellow-600/40 
-                    hover:bg-yellow-700/30 hover:border-yellow-500/60 
-                    transition shadow-yellow-600/20 shadow-sm
-                  "
+                    className="btn btn-quiet px-4 py-2"
                   >
                     Penalty
                   </button>
