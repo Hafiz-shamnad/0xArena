@@ -6,6 +6,13 @@ import fs from "fs";
 import prisma from "../config/db.js";
 import hashFlag from "../utils/hashFlag.js";
 import { broadcast } from "../lib/ws/ws.js";
+import { getEventState } from "../services/eventService.js";
+import { stopChallengeContainer } from "../services/containerService.js";
+
+// News about challenges would give away their names before the event starts
+async function announceChallenges(news) {
+  if ((await getEventState()).status !== "upcoming") await sendAnnouncement(news);
+}
 
 // Announcements helper
 async function sendAnnouncement({ title, message }) {
@@ -46,6 +53,27 @@ function assertAdmin(req) {
 }
 
 /* ========================================================================== */
+/*                          DELETE CHALLENGE RECORDS                           */
+/* ========================================================================== */
+
+// Solves and running instances point at the challenge, so they have to go first
+async function deleteChallengeRecords(ids) {
+  const instances = await prisma.userContainer.findMany({
+    where: { challengeId: { in: ids } },
+    select: { userId: true, challengeId: true }
+  });
+  for (const { userId, challengeId } of instances) {
+    await stopChallengeContainer(userId, challengeId);
+  }
+
+  await prisma.$transaction([
+    prisma.userContainer.deleteMany({ where: { challengeId: { in: ids } } }),
+    prisma.solved.deleteMany({ where: { challengeId: { in: ids } } }),
+    prisma.challenge.deleteMany({ where: { id: { in: ids } } })
+  ]);
+}
+
+/* ========================================================================== */
 /*                              CREATE CHALLENGE                               */
 /* ========================================================================== */
 
@@ -66,7 +94,7 @@ export async function createChallenge(req, res) {
 
     const filePath = req.file?.path ?? null;
 
-    const sanitizedImageName = imageName ? imageName.trim().replace(/[^\w-.]/g, "") : null;
+    const sanitizedImageName = imageName ? imageName.trim().replace(/[^\w.:/-]/g, "") : null;
     const hasContainer = Boolean(sanitizedImageName);
 
     const challengeData = {
@@ -88,6 +116,9 @@ export async function createChallenge(req, res) {
   } catch (err) {
     console.error("Create challenge error:", err);
 
+    // Don't keep the upload of a challenge that wasn't created
+    if (req.file) await fs.promises.unlink(req.file.path).catch(() => {});
+
     if (err.code === "P2002") {
       return res.status(400).json({ error: "A challenge with this name already exists." });
     }
@@ -103,6 +134,8 @@ export async function createChallenge(req, res) {
 /* ========================================================================== */
 
 export async function updateChallenge(req, res) {
+  let saved = false;
+
   try {
     assertAdmin(req);
 
@@ -112,37 +145,48 @@ export async function updateChallenge(req, res) {
     const existing = await prisma.challenge.findUnique({ where: { id } });
     if (!existing) return res.status(404).json({ error: "Challenge not found" });
 
-    const {
-      name,
-      category,
-      difficulty,
-      points,
-      description,
-      flag
-    } = req.body;
+    // Anything left out of the request keeps its current value
+    const { category, difficulty, description, flag, imageName, removeFile } = req.body;
+    const name = req.body.name?.trim();
+    const points = req.body.points === undefined ? undefined : Number(req.body.points);
 
-    const updateData = {
-      name,
-      category,
-      difficulty,
-      description,
-      points: Number(points)
-    };
+    if (name === "") return res.status(400).json({ error: "The challenge needs a name." });
+    if (points !== undefined && (!Number.isInteger(points) || points < 0)) {
+      return res.status(400).json({ error: "Points must be a whole number, 0 or more." });
+    }
+
+    const updateData = { name, category, difficulty, description, points };
 
     if (flag) updateData.flagHash = hashFlag(flag);
+    if (imageName !== undefined) {
+      updateData.imageName = imageName.trim().replace(/[^\w.:/-]/g, "") || null;
+      updateData.hasContainer = Boolean(updateData.imageName);
+    }
     if (req.file) updateData.filePath = req.file.path;
+    else if (removeFile === "true" || removeFile === true) updateData.filePath = null;
 
-    const challenge = await prisma.challenge.update({
-      where: { id },
-      data: updateData
-    });
+    const challenge = await prisma.challenge.update({ where: { id }, data: updateData });
+    saved = true;
+
+    // The old file is no longer linked from anywhere
+    if (existing.filePath && existing.filePath !== challenge.filePath) {
+      await fs.promises.unlink(existing.filePath).catch(() => {});
+    }
 
     return res.json({ ok: true, challenge });
   } catch (err) {
     console.error("Update challenge error:", err);
+
+    if (err.code === "P2002") {
+      return res.status(400).json({ error: "A challenge with this name already exists." });
+    }
+
     return res.status(err.status || 500).json({
       error: err.status === 403 ? "Admin only" : "Failed to update challenge"
     });
+  } finally {
+    // Don't keep the upload of an edit that wasn't saved
+    if (req.file && !saved) await fs.promises.unlink(req.file.path).catch(() => {});
   }
 }
 
@@ -164,6 +208,8 @@ export async function deleteChallenge(req, res) {
 
     if (!challenge) return res.status(404).json({ error: "Challenge not found" });
 
+    await deleteChallengeRecords([id]);
+
     if (challenge.filePath && fs.existsSync(challenge.filePath)) {
       try {
         await fs.promises.unlink(challenge.filePath);
@@ -171,8 +217,6 @@ export async function deleteChallenge(req, res) {
         console.error("File delete error:", e);
       }
     }
-
-    await prisma.challenge.delete({ where: { id } });
 
     return res.json({ ok: true });
   } catch (err) {
@@ -200,6 +244,7 @@ export async function getAllChallenges(req, res) {
         points: true,
         description: true,
         filePath: true,
+        imageName: true,
         released: true,
         createdAt: true
       },
@@ -237,7 +282,7 @@ export async function toggleRelease(req, res) {
       ? `Challenge "${challenge.name}" is now released — good luck!`
       : `Challenge "${challenge.name}" has been hidden by the admins.`;
 
-    sendAnnouncement({
+    await announceChallenges({
       title: `Challenge ${released ? "Released" : "Hidden"}`,
       message: msg,
     });
@@ -477,7 +522,7 @@ export async function bulkRelease(req, res) {
       data: { released: true }
     });
 
-    sendAnnouncement({
+    await announceChallenges({
       title: "Bulk Release",
       message: `${ids.length} challenges have been released.`,
     });
@@ -509,7 +554,7 @@ export async function bulkHide(req, res) {
       data: { released: false }
     });
 
-    sendAnnouncement({
+    await announceChallenges({
       title: "Bulk Hide",
       message: `${ids.length} challenges have been hidden.`,
     });
@@ -542,9 +587,7 @@ export async function bulkDelete(req, res) {
       select: { filePath: true }
     });
 
-    await prisma.challenge.deleteMany({
-      where: { id: { in: ids } }
-    });
+    await deleteChallengeRecords(ids);
 
     // remove files if exist
     for (const file of files) {
@@ -557,7 +600,7 @@ export async function bulkDelete(req, res) {
       }
     }
 
-    sendAnnouncement({
+    await announceChallenges({
       title: "Bulk Delete",
       message: `${ids.length} challenges were deleted.`,
     });

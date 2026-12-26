@@ -3,19 +3,7 @@
  */
 
 import prisma from "../config/db.js";
-
-/* -------------------------------------------------------------------------- */
-/*                                 AUTH HELPER                                 */
-/* -------------------------------------------------------------------------- */
-
-function requireUser(req) {
-  if (!req.user?.id) {
-    const err = new Error("Unauthorized");
-    err.status = 401;
-    throw err;
-  }
-  return req.user.id;
-}
+import { visibleSolves } from "../services/eventService.js";
 
 /* -------------------------------------------------------------------------- */
 /*                       Create or Fetch Existing User                         */
@@ -64,10 +52,14 @@ export async function getUser(req, res) {
 
     const clean = username.trim();
 
+    // Players always see their own latest solves
+    const where = req.user?.username === clean ? {} : await visibleSolves(req);
+
     const user = await prisma.user.findUnique({
       where: { username: clean },
       include: {
         solved: {
+          where,
           include: { challenge: true },
           orderBy: { solvedAt: "asc" },  // ✅ Using solvedAt
         },
@@ -93,63 +85,7 @@ export async function getUser(req, res) {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                 Toggle Solve                                */
-/* -------------------------------------------------------------------------- */
-
-export async function toggleSolve(req, res) {
-  try {
-    const userId = requireUser(req);
-    const { challengeId } = req.body;
-
-    if (!challengeId) {
-      return res.status(400).json({ error: "challengeId is required" });
-    }
-
-    const cId = Number(challengeId);
-    if (isNaN(cId)) {
-      return res.status(400).json({ error: "Invalid challenge ID" });
-    }
-
-    const existing = await prisma.solved.findFirst({
-      where: { userId, challengeId: cId },
-      select: { id: true },
-    });
-
-    // If already solved → remove it
-    if (existing) {
-      await prisma.solved.delete({ where: { id: existing.id } });
-
-      return res.json({
-        status: "removed",
-        message: "Solve removed",
-      });
-    }
-
-    // Else create new solve
-    const solve = await prisma.solved.create({
-      data: {
-        userId,
-        challengeId: cId,
-        solvedAt: new Date(),
-      },
-    });
-
-    return res.json({
-      status: "added",
-      message: "Solve recorded",
-      solve,
-    });
-  } catch (error) {
-    console.error("toggleSolve error:", error);
-    return res.status(error.status || 500).json({
-      error: error.status === 401 ? "Unauthorized" : "Internal server error",
-    });
-  }
-}
-
 export default {
   createOrGetUser,
   getUser,
-  toggleSolve,
 };

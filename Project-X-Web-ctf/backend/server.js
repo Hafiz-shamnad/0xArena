@@ -1,5 +1,5 @@
 /**
- * Project_X Backend (FINAL — STABLE, OPTIMIZED & SECURE)
+ * 0xArena Backend (FINAL — STABLE, OPTIMIZED & SECURE)
  */
 
 import "dotenv/config";
@@ -30,6 +30,8 @@ import authRoutes from "./src/routes/authRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
 import teamRoutes from "./src/routes/teamRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
+import { getEvent } from "./src/controllers/eventController.js";
+import { optionalAuth } from "./src/middlewares/auth.js";
 import announcementRoutes from "./src/routes/announcementRoutes.js";
 
 // ----------------------------------------------------------------------------
@@ -131,14 +133,15 @@ initWebSocketServer(server);
 // API ROUTES
 // ----------------------------------------------------------------------------
 
-app.use("/api/challenges", challengeRoutes);
-app.use("/api/leaderboard", leaderboardRoutes);
-app.use("/api/user", userRoutes);
+app.get("/api/event", optionalAuth, getEvent);
+app.use("/api/challenges", optionalAuth, challengeRoutes);
+app.use("/api/leaderboard", optionalAuth, leaderboardRoutes);
+app.use("/api/user", optionalAuth, userRoutes);
 app.use("/api/flag", flagRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/team", teamRoutes);
-app.use("/api/profile", profileRoutes);
+app.use("/api/profile", optionalAuth, profileRoutes);
 app.use("/api/announcement", announcementRoutes);
 
 // ----------------------------------------------------------------------------
@@ -158,7 +161,8 @@ app.use(
 // ----------------------------------------------------------------------------
 
 app.get("/api/download/:file", (req, res) => {
-  const file = req.params.file;
+  // basename: never serve anything outside the uploads folder
+  const file = path.basename(req.params.file);
   const filePath = path.join(__dirname, "uploads", file);
 
   if (!fs.existsSync(filePath)) {
@@ -192,5 +196,5 @@ app.use((err, req, res, next) => {
 // ----------------------------------------------------------------------------
 
 server.listen(PORT, () => {
-  console.log(`🚀 Project_X backend running on port ${PORT}`);
+  console.log(`🚀 0xArena backend running on port ${PORT}`);
 });

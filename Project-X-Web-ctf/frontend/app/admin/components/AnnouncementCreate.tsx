@@ -72,36 +72,38 @@ export default function AnnouncementCreate({ onSuccess, onError }: Props) {
   );
 
   return (
-    <div className="bg-slate-900/70 border border-blue-500/30 rounded-2xl p-5 shadow-md">
-      <h3 className="text-lg font-bold text-blue-300 mb-3">Create Announcement</h3>
+    <div className="panel p-5">
+      <h3 className="display text-lg mb-3">Create announcement</h3>
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="text-sm text-blue-200 block mb-1">Title</label>
+          <label htmlFor="ann-title" className="text-sm font-semibold text-muted block mb-1">Title</label>
           <input
+            id="ann-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Challenge released, Team banned, Maintenance"
-            className="w-full px-3 py-2 rounded-md bg-slate-800 border border-blue-800 text-blue-100 focus:outline-none focus:ring-1 focus:ring-blue-400"
+            className="w-full px-3 py-2 field"
             maxLength={120}
             required
           />
         </div>
 
         <div>
-          <label className="text-sm text-blue-200 block mb-1">Message</label>
+          <label htmlFor="ann-message" className="text-sm font-semibold text-muted block mb-1">Message</label>
           <textarea
+            id="ann-message"
             value={message}
             onChange={(e) => {
               setMessage(e.target.value);
               setCharCount(e.target.value.length);
             }}
             placeholder="Write the announcement message. Keep it concise and helpful."
-            className="w-full min-h-[100px] px-3 py-2 rounded-md bg-slate-800 border border-blue-800 text-blue-100 focus:outline-none focus:ring-1 focus:ring-blue-400 resize-vertical"
+            className="w-full min-h-[100px] px-3 py-2 field resize-vertical"
             maxLength={maxChars}
             required
           />
-          <div className="flex justify-between text-xs text-blue-500 mt-1">
+          <div className="flex justify-between num text-xs text-faint mt-1">
             <div>Visible to all currently logged-in users.</div>
             <div>{charCount}/{maxChars}</div>
           </div>
@@ -111,19 +113,15 @@ export default function AnnouncementCreate({ onSuccess, onError }: Props) {
           <button
             type="submit"
             disabled={disabled}
-            className={`px-4 py-2 rounded-lg font-semibold transition ${
-              disabled
-                ? "bg-blue-800/30 text-blue-300 cursor-not-allowed"
-                : "bg-blue-500 text-black hover:bg-blue-400"
-            }`}
+            className="btn btn-primary px-4 py-2"
           >
-            {sending ? "Sending..." : "Publish Announcement"}
+            {sending ? "Publishing…" : "Publish announcement"}
           </button>
 
           <button
             type="button"
             onClick={reset}
-            className="px-3 py-2 rounded-lg border border-blue-700 text-blue-300 hover:bg-blue-900/20"
+            className="btn btn-quiet px-3 py-2"
           >
             Clear
           </button>

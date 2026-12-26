@@ -1,36 +1,63 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Target } from "lucide-react";
+import type { Challenge } from "../types/Challenge";
 
 /* --------------------------------------------------------
    Reusable Form Field Component (Memoized)
 --------------------------------------------------------- */
 const Field = ({
+  label,
   children,
 }: {
+  /** Shown when editing, where filled-in fields hide their placeholder */
+  label?: string | false;
   children: React.ReactNode;
 }) => (
-  <div className="w-full">{children}</div>
+  <div className="w-full">
+    {label && <p className="text-sm font-semibold text-muted mb-1.5">{label}</p>}
+    {children}
+  </div>
 );
+
+const EMPTY = {
+  name: "",
+  description: "",
+  category: "",
+  difficulty: "Easy",
+  points: 100,
+  flag: "",
+  imageName: "",
+  released: false,
+  file: null as File | null,
+};
 
 export default function ChallengeCreate({
   onCreate,
+  editing,
+  onCancel,
 }: {
+  /** Gets the filled-in form; also used for saving an edit */
   onCreate: (fd: FormData) => Promise<void>;
+  /** Edit this challenge instead of creating one */
+  editing?: Challenge;
+  onCancel?: () => void;
 }) {
+  const [removeFile, setRemoveFile] = useState(false);
   const [loading, setLoading] = useState(false);
+  // File inputs can't be cleared through state, so a new key remounts it
+  const [fileKey, setFileKey] = useState(0);
 
   const [form, setForm] = useState({
-    name: "",
-    description: "",
-    category: "",
-    difficulty: "Easy",
-    points: 100,
-    flag: "",
-    imageName: "",
-    released: false,
-    file: null as File | null,
+    ...EMPTY,
+    ...(editing && {
+      name: editing.name,
+      description: editing.description ?? "",
+      category: editing.category,
+      difficulty: editing.difficulty,
+      points: editing.points,
+      imageName: editing.imageName ?? "",
+    }),
   });
 
   /* --------------------------------------------------------
@@ -65,29 +92,24 @@ export default function ChallengeCreate({
         fd.append("points", String(form.points));
         fd.append("flag", form.flag);
         fd.append("imageName", form.imageName);
-        fd.append("released", String(form.released));
+        if (editing) fd.append("removeFile", String(removeFile));
+        else fd.append("released", String(form.released));
 
         if (form.file) fd.append("file", form.file);
 
         await onCreate(fd);
 
         // Reset form
-        setForm({
-          name: "",
-          description: "",
-          category: "",
-          difficulty: "Easy",
-          points: 100,
-          flag: "",
-          imageName: "",
-          released: false,
-          file: null,
-        });
+        if (editing) return;
+        setForm(EMPTY);
+        setFileKey((k) => k + 1);
+      } catch {
+        // The admin panel shows the reason; keep the form filled in
       } finally {
         setLoading(false);
       }
     },
-    [form, onCreate]
+    [form, onCreate, editing, removeFile]
   );
 
   /* --------------------------------------------------------
@@ -97,32 +119,34 @@ export default function ChallengeCreate({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-8 bg-slate-900/60 rounded-2xl border border-blue-500/30 backdrop-blur-md shadow-xl space-y-5"
+      className={editing ? "p-6 sm:p-8 space-y-5" : "panel p-8 space-y-5"}
     >
       {/* TITLE */}
-      <h2 className="text-2xl font-bold text-blue-300 flex items-center gap-2">
-        <Target className="text-cyan-400" /> Create a New Challenge
+      <h2 className="display text-2xl">
+        {editing ? "Edit challenge" : "Create a new challenge"}
       </h2>
 
       {/* NAME */}
-      <Field>
+      <Field label={editing && "Name"}>
         <input
           type="text"
-          placeholder="Challenge Name"
+          aria-label="Challenge name"
+          placeholder="Challenge name"
           value={form.name}
           onChange={(e) => update("name", e.target.value)}
-          className="w-full p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full p-3 field"
           required
         />
       </Field>
 
       {/* DESCRIPTION */}
-      <Field>
+      <Field label={editing && "Description"}>
         <textarea
+          aria-label="Description"
           placeholder="Description"
           value={form.description}
           onChange={(e) => update("description", e.target.value)}
-          className="w-full p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full p-3 field"
           rows={4}
         />
       </Field>
@@ -130,85 +154,134 @@ export default function ChallengeCreate({
       {/* ROW OF 3 */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* CATEGORY */}
-        <input
-          type="text"
-          placeholder="Category"
-          value={form.category}
-          onChange={(e) => update("category", e.target.value)}
-          className="p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
-        />
+        <Field label={editing && "Category"}>
+          <input
+            type="text"
+            aria-label="Category"
+            placeholder="Category"
+            value={form.category}
+            onChange={(e) => update("category", e.target.value)}
+            className="w-full p-3 field"
+          />
+        </Field>
 
         {/* DIFFICULTY */}
-        <select
-          value={form.difficulty}
-          onChange={(e) => update("difficulty", e.target.value)}
-          className="p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
-        >
-          <option>Easy</option>
-          <option>Medium</option>
-          <option>Hard</option>
-        </select>
+        <Field label={editing && "Difficulty"}>
+          <select
+            aria-label="Difficulty"
+            value={form.difficulty}
+            onChange={(e) => update("difficulty", e.target.value)}
+            className="w-full p-3 field"
+          >
+            <option>Easy</option>
+            <option>Medium</option>
+            <option>Hard</option>
+            <option>Insane</option>
+          </select>
+        </Field>
 
         {/* POINTS */}
-        <input
-          type="number"
-          placeholder="Points"
-          value={form.points}
-          onChange={(e) => update("points", Number(e.target.value))}
-          className="p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
-          min={0}
-        />
+        <Field label={editing && "Points"}>
+          <input
+            type="number"
+            aria-label="Points"
+            placeholder="Points"
+            value={form.points}
+            onChange={(e) => update("points", Number(e.target.value))}
+            className="w-full p-3 field"
+            min={0}
+          />
+        </Field>
       </div>
 
       {/* FLAG */}
-      <Field>
+      <Field label={editing && "New flag"}>
         <input
           type="text"
-          placeholder="Flag (e.g. FLAG{...})"
+          aria-label="Flag"
+          placeholder={editing ? "Leave empty to keep the current flag" : "Flag, e.g. FLAG{...}"}
           value={form.flag}
           onChange={(e) => update("flag", e.target.value)}
-          className="w-full p-3 bg-slate-800 text-white rounded-lg border border-blue-700 focus:ring-2 focus:ring-blue-500 outline-none"
+          className="w-full p-3 field"
         />
       </Field>
 
       {/* IMAGE NAME */}
-      <Field>
+      <Field label={editing && "Docker image"}>
         <input
           type="text"
-          placeholder="Docker Image Name (optional)"
+          aria-label="Docker image name"
+          placeholder="Docker image name (optional)"
           value={form.imageName}
           onChange={(e) => update("imageName", e.target.value)}
-          className="w-full p-3 bg-slate-800 text-white rounded-lg border border-blue-700"
+          className="w-full p-3 field"
         />
       </Field>
 
       {/* FILE + RELEASE */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <input
+          key={fileKey}
           type="file"
+          aria-label="Challenge file"
           onChange={(e) => update("file", e.target.files?.[0] || null)}
-          className="text-sm text-gray-300 bg-slate-800 p-2 rounded-lg border border-blue-700 hover:border-blue-500 transition"
+          className="field text-sm p-2 max-w-full"
         />
 
-        <label className="flex items-center gap-2 text-blue-400">
-          <input
-            type="checkbox"
-            checked={form.released}
-            onChange={(e) => update("released", e.target.checked)}
-            className="accent-blue-500"
-          />
-          Release immediately
-        </label>
+        {!editing && (
+          <label className="flex items-center gap-2 text-ink">
+            <input
+              type="checkbox"
+              checked={form.released}
+              onChange={(e) => update("released", e.target.checked)}
+              className="w-4 h-4 accent-signal"
+            />
+            Release immediately
+          </label>
+        )}
+
+        {editing?.filePath && (
+          <label className="flex items-center gap-2 text-ink text-sm">
+            <input
+              type="checkbox"
+              checked={removeFile}
+              disabled={!!form.file}
+              onChange={(e) => setRemoveFile(e.target.checked)}
+              className="w-4 h-4 accent-signal"
+            />
+            <span className="break-all">
+              Remove current file ({editing.filePath.split("/").pop()?.replace(/^[0-9a-f]{32}-/, "")})
+            </span>
+          </label>
+        )}
       </div>
 
+      {editing && (
+        <p className="text-sm text-muted">
+          New points also change the score of teams that already solved this. A new flag keeps
+          their solves, and a new file replaces the current one.
+        </p>
+      )}
+
       {/* SUBMIT */}
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 py-3 rounded-xl text-white font-bold hover:from-blue-500 hover:to-cyan-500 transition-all shadow-lg shadow-blue-600/20"
-      >
-        {loading ? "Creating..." : "Create Challenge"}
-      </button>
+      {editing ? (
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={onCancel} className="btn btn-quiet px-6 py-3">
+            Cancel
+          </button>
+          <button type="submit" disabled={loading} className="btn btn-primary px-6 py-3">
+            {loading ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="submit"
+          disabled={loading}
+          className="btn btn-primary w-full py-3"
+        >
+          {loading ? "Creating…" : "Create challenge"}
+        </button>
+      )}
     </form>
   );
 }

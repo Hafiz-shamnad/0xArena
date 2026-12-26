@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Shield, Users, Lock, User, Menu, X, Trophy, Bell } from "lucide-react";
+import { Flag, Users, Lock, User, Menu, X, Trophy, Bell } from "lucide-react";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { Emblem, Wordmark } from "./Brand";
+import { NameMark } from "./Mark";
 import LogoutButton from "./LogoutButton";
 import { apiFetch } from "../lib/api";
 import AnnouncementPanel from "./AnnouncementPanel";
 import { BACKEND_URL } from "../utils/constants";
+import { EVENT_CHANGED } from "../hooks/useEvent";
 
 /* -------------------------------------------------------
  * Announcement Bell (stateless)
@@ -20,14 +23,19 @@ function AnnouncementBell({
   unread: number;
 }) {
   return (
-    <div className="relative cursor-pointer" onClick={onClick}>
-      <Bell className="w-5 h-5 text-blue-300" />
+    <button
+      type="button"
+      className="relative p-2.5 rounded-[10px] text-muted hover:text-ink hover:bg-panel transition-colors"
+      onClick={onClick}
+      aria-label={unread > 0 ? `Announcements, ${unread} unread` : "Announcements"}
+    >
+      <Bell className="w-5 h-5" />
       {unread > 0 && (
-        <span className="absolute -top-2 -right-2 bg-red-600 text-xs px-1 rounded-full text-white font-semibold">
+        <span className="num absolute top-0 right-0 bg-alert-fill text-xs px-1.5 rounded-full text-white font-semibold">
           {unread}
         </span>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -50,15 +58,14 @@ const NavItemComponent = ({
   <Link
     href={href}
     onClick={onClick}
-    className={`group flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all ${
+    aria-current={active ? "page" : undefined}
+    className={`flex items-center gap-2 px-4 py-2.5 rounded-[10px] font-semibold transition-colors ${
       active
-        ? "bg-blue-500 text-black border border-blue-300 shadow-blue-300/40 shadow-md"
-        : "text-blue-400 hover:text-blue-300 hover:bg-blue-900/40"
+        ? "tab-active"
+        : "text-muted hover:text-ink hover:bg-panel"
     }`}
   >
-    <Icon
-      className={`w-4 h-4 transition ${!active ? "group-hover:scale-110" : ""}`}
-    />
+    <Icon className="w-4 h-4" />
     {label}
   </Link>
 );
@@ -164,6 +171,8 @@ export default function Navbar() {
 
         if (data.type === "announcement") {
           setUnread((u) => u + 1);
+        } else if (data.type === "event") {
+          window.dispatchEvent(new Event(EVENT_CHANGED));
         }
       } catch (err) {
         console.error("WS Parse Error:", err);
@@ -230,31 +239,24 @@ export default function Navbar() {
   return (
     <>
       <nav
-        className={`sticky top-0 z-50 backdrop-blur-xl border-b transition-all bg-slate-950/80 ${
-          scrolled
-            ? "border-blue-500/40 shadow-lg shadow-blue-500/20"
-            : "border-blue-500/20"
+        className={`topbar sticky top-0 z-50 border-b transition-colors ${
+          scrolled ? "border-line" : "border-transparent"
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
           {/* LOGO */}
-          <div
-            className="flex items-center gap-2 cursor-pointer group"
+          <button
+            type="button"
+            className="flex items-center gap-3"
             onClick={() => router.push("/dashboard")}
           >
-            <div className="relative">
-              <Shield className="w-7 h-7 text-blue-400 group-hover:text-blue-300 transition group-hover:rotate-6" />
-              <div className="absolute inset-0 blur-md bg-blue-500/20 group-hover:bg-blue-400/30 -z-10" />
-            </div>
-
-            <h1 className="text-xl font-bold text-blue-300 tracking-wider group-hover:text-blue-200">
-              PROJECT_X
-            </h1>
-          </div>
+            <Emblem className="h-9" />
+            <Wordmark className="h-6" />
+          </button>
 
           {/* DESKTOP NAV */}
-          <div className="hidden md:flex items-center gap-4 text-sm">
-            {NavItem("/dashboard", "CTF Arena", Shield)}
+          <div className="hidden md:flex items-center gap-1 text-sm">
+            {NavItem("/dashboard", "CTF Arena", Flag)}
             {NavItem("/leaderboard", "Leaderboard", Trophy)}
 
             {/* Announcement Bell */}
@@ -268,60 +270,50 @@ export default function Navbar() {
           <div className="hidden md:block relative" ref={dropdownRef}>
             <button
               onClick={toggleDropdown}
-              className={`flex items-center gap-3 px-3 py-2 rounded-xl transition-all
-      ${
-        openMenu
-          ? "bg-blue-900/40 text-blue-300 border border-blue-500/40 shadow-lg shadow-blue-500/10"
-          : "text-blue-400 hover:text-blue-300 hover:bg-blue-900/20"
-      }`}
+              aria-expanded={openMenu}
+              className={`flex items-center gap-3 px-3 py-2 rounded-[10px] transition-colors ${
+                openMenu ? "bg-raised" : "hover:bg-panel"
+              }`}
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-black font-semibold shadow-md">
-                {user ? user.username[0].toUpperCase() : "?"}
-              </div>
+              <NameMark name={user?.username} className="w-9 h-9" />
 
-              <span className="font-semibold text-blue-300">
+              <span className="font-semibold text-ink">
                 {user?.username || "guest"}
               </span>
             </button>
 
             {openMenu && (
-              <div
-                className="
-                  absolute right-0 mt-3 w-60 bg-slate-900/95 
-                  border border-blue-500/30 rounded-xl shadow-2xl py-2
-                  z-[200000] overflow-visible
-                "
-              >
+              <div className="dialog absolute right-0 mt-3 w-60 py-2 z-[200000] overflow-visible">
                 <Link
                   href="/profile"
                   onClick={() => setOpenMenu(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-blue-300 hover:bg-blue-900/40 rounded-md"
+                  className="flex items-center gap-3 px-4 py-2.5 text-ink hover:bg-raised"
                 >
-                  <User className="w-4 h-4" />
+                  <User className="w-4 h-4 text-faint" />
                   Profile
                 </Link>
 
                 <Link
                   href="/team"
                   onClick={() => setOpenMenu(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-blue-300 hover:bg-blue-900/40 rounded-md"
+                  className="flex items-center gap-3 px-4 py-2.5 text-ink hover:bg-raised"
                 >
-                  <Users className="w-4 h-4" />
-                  My Teams
+                  <Users className="w-4 h-4 text-faint" />
+                  My team
                 </Link>
 
                 {user?.role === "admin" && (
                   <Link
                     href="/admin"
                     onClick={() => setOpenMenu(false)}
-                    className="flex items-center gap-3 px-4 py-2.5 text-blue-300 hover:bg-blue-900/40 rounded-md"
+                    className="flex items-center gap-3 px-4 py-2.5 text-ink hover:bg-raised"
                   >
-                    <Lock className="w-4 h-4" />
-                    Admin Panel
+                    <Lock className="w-4 h-4 text-faint" />
+                    Admin panel
                   </Link>
                 )}
 
-                <div className="border-t border-blue-800/40 my-2" />
+                <div className="border-t border-line my-2" />
 
                 <div className="px-3 py-2">
                   <LogoutButton />
@@ -333,7 +325,8 @@ export default function Navbar() {
           {/* MOBILE MENU BUTTON */}
           <button
             onClick={toggleMobile}
-            className="md:hidden p-2 text-blue-400 hover:bg-blue-900/20 rounded-lg"
+            aria-label={openMobile ? "Close menu" : "Open menu"}
+            className="md:hidden p-2 text-ink hover:bg-panel rounded-[10px]"
           >
             {openMobile ? <X /> : <Menu />}
           </button>
@@ -350,39 +343,31 @@ export default function Navbar() {
       {openMobile && (
         <>
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+            className="scrim fixed inset-0 z-40"
             onClick={() => setOpenMobile(false)}
           />
 
-          <div
-            className="
-              fixed top-[70px] left-0 right-0 bottom-0 
-              bg-slate-900/95 z-50 p-6 border-b border-blue-500/40 shadow-xl
-              overflow-y-auto
-            "
-          >
-            <div className="flex items-center gap-3 mb-5 p-4 rounded-lg bg-blue-900/20 border border-blue-500/20">
-              <div className="w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center text-black font-bold">
-                {user ? user.username[0].toUpperCase() : "?"}
-              </div>
+          <div className="fixed top-[70px] left-0 right-0 bottom-0 bg-page z-50 p-6 border-b border-line overflow-y-auto">
+            <div className="panel flex items-center gap-3 mb-5 p-4">
+              <NameMark name={user?.username} className="w-12 h-12" />
               <div>
-                <p className="text-blue-300 font-semibold">
+                <p className="text-ink font-semibold">
                   {user?.username || "Guest"}
                 </p>
-                <p className="text-xs text-blue-500/70">{user?.role}</p>
+                <p className="text-xs text-muted">{user?.role}</p>
               </div>
             </div>
 
-            {NavItem("/dashboard", "CTF Arena", Shield)}
+            {NavItem("/dashboard", "CTF Arena", Flag)}
             {NavItem("/leaderboard", "Leaderboard", Trophy)}
             {user?.role === "admin" && NavItem("/admin", "Admin", Lock)}
 
-            <div className="border-t border-blue-800/40 my-4" />
+            <div className="border-t border-line my-4" />
 
             <Link
               href="/profile"
               onClick={() => setOpenMobile(false)}
-              className="flex items-center gap-3 px-4 py-3 rounded-lg text-blue-400 hover:bg-blue-900/40"
+              className="flex items-center gap-3 px-4 py-3 rounded-[10px] font-semibold text-muted hover:text-ink hover:bg-panel"
             >
               <User className="w-4 h-4" />
               Profile

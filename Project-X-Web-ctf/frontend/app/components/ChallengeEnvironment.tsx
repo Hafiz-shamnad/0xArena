@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Square, CheckCircle2, Clock } from "lucide-react";
+import { Play, Square, CheckCircle2, Clock, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import type { Challenge } from "../types/Challenge";
 import { useInstance } from "../hooks/useInstance";
@@ -59,8 +59,8 @@ export default function ChallengeEnvironment({
     if (spawnLoading)
       return (
         <>
-          <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          SPAWNING ENVIRONMENT...
+          <Loader2 className="w-5 h-5 animate-spin" />
+          Starting environment…
         </>
       );
 
@@ -68,99 +68,76 @@ export default function ChallengeEnvironment({
       return (
         <>
           <CheckCircle2 className="w-6 h-6" />
-          ENVIRONMENT ACTIVE
+          Environment active
         </>
       );
 
     return (
       <>
         <Play className="w-6 h-6" />
-        START ENVIRONMENT
+        Start environment
       </>
     );
   };
 
-  const startButtonClasses = instance
-    ? "bg-slate-800/50 text-slate-400 cursor-not-allowed border border-slate-700/50"
-    : "bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white shadow-xl shadow-blue-500/30 border border-blue-400/30";
-
-  const extendButtonClasses = disabledExtend
-    ? "bg-gray-700 text-gray-400 cursor-not-allowed border border-gray-600"
-    : "bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20";
-
   return (
     <div className="mb-6">
-      {/* ------------------------------ */}
       {/* Start Button */}
-      {/* ------------------------------ */}
       <button
         onClick={handleSpawn}
         disabled={spawnLoading || !!instance}
-        className={`w-full px-8 py-5 rounded-2xl font-bold text-lg transition-all flex items-center justify-center gap-3 ${startButtonClasses}`}
+        className="btn btn-primary w-full px-8 py-5 text-lg gap-3"
       >
         <StartButtonContent />
       </button>
 
-      {/* ------------------------------ */}
       {/* Instance Active Panel */}
-      {/* ------------------------------ */}
       {instance && (
-        <div className="mt-6 p-6 bg-slate-950/60 border border-emerald-500/30 rounded-2xl backdrop-blur-xl space-y-4 shadow-lg shadow-emerald-500/10">
+        <div className="mt-6 p-6 bg-page border border-line rounded-xl space-y-4">
           {/* Header */}
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-3 h-3 bg-emerald-400 rounded-full animate-pulse shadow-lg shadow-emerald-400/50" />
-            <h3 className="text-xl font-bold text-emerald-300">
-              Instance Running
-            </h3>
+            <div className="w-3 h-3 bg-ok rounded-full" />
+            <h3 className="text-xl font-bold text-ok">Instance running</h3>
           </div>
 
           {/* Info Panel */}
-          <div className="space-y-3 p-4 bg-slate-950/60 rounded-xl border border-blue-500/20">
+          <div className="space-y-3 p-4 bg-panel rounded-xl border border-line">
             {/* URL */}
             <div>
-              <span className="text-sm text-slate-500 block mb-1">
-                Access URL
-              </span>
+              <span className="text-sm text-muted block mb-1">Access URL</span>
               <a
                 href={instance.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-cyan-400 hover:text-cyan-300 text-lg font-mono transition-colors break-all"
+                className="text-sea hover:text-ink text-lg font-mono underline underline-offset-4 break-all"
               >
-                {instance.url} →
+                {instance.url}
               </a>
             </div>
 
             {/* Remaining Time */}
-            <div className="flex items-center justify-between pt-3 border-t border-blue-500/20">
-              <span className="text-sm text-slate-400">Remaining Time</span>
-              <span className="text-emerald-400 font-bold text-xl font-mono">
+            <div className="flex items-center justify-between pt-3 border-t border-line">
+              <span className="text-sm text-muted">Time remaining</span>
+              <span className="text-ink font-semibold text-xl font-mono num">
                 {timeDisplay}
               </span>
             </div>
           </div>
 
-          {/* ------------------------------ */}
           {/* EXTEND BUTTON */}
-          {/* ------------------------------ */}
           <button
             disabled={disabledExtend}
             onClick={handleExtend}
-            className={`w-full px-6 py-4 rounded-xl font-bold flex items-center justify-center gap-2 text-lg transition-all ${extendButtonClasses}`}
+            className="btn btn-quiet w-full px-6 py-4 text-lg"
           >
             <Clock className="w-5 h-5" />
-            {disabledExtend ? "MAX 60 MIN REACHED" : "EXTEND INSTANCE"}
+            {disabledExtend ? "60 minute limit reached" : "Extend instance"}
           </button>
 
-          {/* ------------------------------ */}
           {/* STOP BUTTON */}
-          {/* ------------------------------ */}
-          <button
-            onClick={handleStop}
-            className="w-full px-6 py-4 rounded-xl bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white font-bold transition-all flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20 text-lg"
-          >
+          <button onClick={handleStop} className="btn btn-alert w-full px-6 py-4 text-lg">
             <Square className="w-5 h-5" />
-            STOP ENVIRONMENT
+            Stop environment
           </button>
         </div>
       )}

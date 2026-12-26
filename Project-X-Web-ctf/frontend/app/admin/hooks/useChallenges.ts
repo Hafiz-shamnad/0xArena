@@ -31,8 +31,19 @@ export function useChallenges() {
     async (form: FormData) => {
       await apiFetch("/admin/challenge", {
         method: "POST",
-        body: form,
+        form,
       });
+      await fetchChallenges();
+    },
+    [fetchChallenges]
+  );
+
+  /* ----------------------------------------------------------
+   * EDIT (PUT /api/admin/challenge/:id)
+   * ---------------------------------------------------------- */
+  const updateChallenge = useCallback(
+    async (id: number, form: FormData) => {
+      await apiFetch(`/admin/challenge/${id}`, { method: "PUT", form });
       await fetchChallenges();
     },
     [fetchChallenges]
@@ -112,6 +123,7 @@ export function useChallenges() {
     loading,
     fetchChallenges,
     createChallenge,
+    updateChallenge,
     deleteChallenge,
     toggleRelease,
     bulkRelease,
