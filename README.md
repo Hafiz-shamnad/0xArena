@@ -34,8 +34,8 @@ An open-source platform for running Capture The Flag (CTF) competitions: challen
 You need Git and Docker with Compose.
 
 ```bash
-git clone https://github.com/Hafiz-shamnad/Project-X-Web.git
-cd Project-X-Web/Project-X-Web-ctf
+git clone https://github.com/Hafiz-shamnad/0xArena.git
+cd 0xArena/Project-X-Web-ctf
 cp .env.example .env
 ```
 
@@ -147,7 +147,7 @@ npm run dev
 ## Project structure
 
 ```
-Project-X-Web/
+0xArena/
 ├── compose.dev.yml            Development stack
 └── Project-X-Web-ctf/
     ├── docker-compose.yml     Production stack
